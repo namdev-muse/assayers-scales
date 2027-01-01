@@ -1,9 +1,10 @@
-// The Assayer's Scales v0.3.0 — smoke tests for the pure sim.
+// The Assayer's Scales v0.4.0 — smoke tests for the pure sim.
 import {
   VERSION, SYSTEMS, SYSTEM_WAKES, systemsFor, COMMISSIONS, commissionByIndex,
   createState, toggleWeight, assay, panTotal, solve, parOf, panCapacity,
   rankFor, greedy, tiltFor, trueValue, touchstone, patienceAfter,
   assaySettlement, moveCounterpoise, effectiveTotal,
+  useTouchstone, slideCounterpoise, effectivePanTotal,
   PATIENCE_MISS_LIMIT, FIRST_ASSAY_TIP,
 } from '../physics.js';
 
@@ -13,18 +14,22 @@ function check(name, cond, extra) {
   else { failed++; console.error('  FAIL ' + name + (extra !== undefined ? ' — ' + extra : '')); }
 }
 
-check('version 0.3.0', VERSION === '0.3.0', VERSION);
+check('version 0.4.0', VERSION === '0.4.0', VERSION);
 check('twelve commissions shipped', COMMISSIONS.length === 12);
 check('romans I..XII', COMMISSIONS.map((c) => c.roman).join(',') === 'I,II,III,IV,V,VI,VII,VIII,IX,X,XI,XII');
-check('systems sealed at M1',
-  SYSTEMS.falseWeights === false && SYSTEMS.patience === false && SYSTEMS.counterpoise === false);
-check('systemsFor sealed everywhere at M1',
-  [1, 2, 3, 7, 12].every((i) => !Object.values(systemsFor(i)).some(Boolean)));
+check('systems unsealed at M4',
+  SYSTEMS.falseWeights === true && SYSTEMS.patience === true && SYSTEMS.counterpoise === true);
+check('systemsFor: sealed I-VI, one taught VII/VIII/IX, combined X-XII',
+  [1, 2, 3, 4, 5, 6].every((i) => !Object.values(systemsFor(i)).some(Boolean)) &&
+  systemsFor(7).falseWeights && !systemsFor(7).patience && !systemsFor(7).counterpoise &&
+  systemsFor(8).patience && !systemsFor(8).falseWeights && !systemsFor(8).counterpoise &&
+  systemsFor(9).counterpoise && !systemsFor(9).falseWeights && !systemsFor(9).patience &&
+  [10, 11, 12].every((i) => Object.values(systemsFor(i)).every(Boolean)));
 check('system wakes VII/VIII/IX',
   SYSTEM_WAKES.falseWeights === 'VII' && SYSTEM_WAKES.patience === 'VIII' &&
   SYSTEM_WAKES.counterpoise === 'IX');
 
-// --- sealed depth helpers (bound now, unsealed at M4) ---
+// --- depth helpers (unsealed at M4) ---
 check('false weight contributes stamped-1',
   trueValue({ id: 'w1', value: 12 }, ['w1']) === 11 &&
   trueValue({ id: 'w1', value: 12 }, []) === 12 &&
@@ -68,10 +73,11 @@ COMMISSIONS.forEach((comm, i) => {
   check(`commission ${comm.roman} par ${e.par}`, parOf(comm) === e.par, parOf(comm));
   check(`commission ${comm.roman} pan holds par+2`,
     panCapacity(comm) === e.par + 2, panCapacity(comm));
-  check(`commission ${comm.roman} assay budget 3`, comm.assayBudget === 3);
+  const budget = [8, 10, 11, 12].includes(comm.index) ? 4 : 3;
+  check(`commission ${comm.roman} attempt budget ${budget}`, comm.assayBudget === budget);
   const sol = solve(comm);
   check(`commission ${comm.roman} solver exact at par in 1 assay`,
-    sol && sol.values.reduce((a, b) => a + b, 0) === comm.target &&
+    sol && sol.trueTotal + sol.counterpoise === comm.target &&
     sol.par === e.par && sol.assays === 1, JSON.stringify(sol));
   check(`commission ${comm.roman} weight ids unique`,
     new Set(comm.weights.map((w) => w.id)).size === comm.weights.length);
@@ -87,10 +93,14 @@ check('commissionByIndex misses cleanly', commissionByIndex(13) === null && comm
 for (const comm of COMMISSIONS) {
   const sizes = new Set();
   const ws = comm.weights;
+  const sys = systemsFor(comm.index);
   for (let mask = 0; mask < (1 << ws.length); mask++) {
     let sum = 0, n = 0;
-    for (let i = 0; i < ws.length; i++) if (mask & (1 << i)) { sum += ws[i].value; n++; }
-    if (sum === comm.target) sizes.add(n);
+    for (let i = 0; i < ws.length; i++) if (mask & (1 << i)) {
+      sum += sys.falseWeights ? trueValue(ws[i], comm.falseIds) : ws[i].value; n++;
+    }
+    const need = comm.target - sum;
+    if (sys.counterpoise ? Math.abs(need) <= 2 : need === 0) sizes.add(n);
   }
   const par = parOf(comm);
   check(`commission ${comm.roman} A/B settlements reachable`,
@@ -159,7 +169,10 @@ check('tilt sign and saturation',
   // solver line settles at par, rank S, one assay
   for (const comm of COMMISSIONS) {
     const st = createState(comm);
-    for (const id of solve(comm).ids) toggleWeight(comm, st, id);
+    const sol = solve(comm);
+    for (const id of sol.ids) toggleWeight(comm, st, id);
+    for (let i = 0; i < Math.abs(sol.counterpoise); i++)
+      slideCounterpoise(comm, st, Math.sign(sol.counterpoise));
     const r = assay(comm, st);
     check(`commission ${comm.roman} solver line settles rank S`,
       r.verdict === 'exact' && st.status === 'settled' && st.rank === 'S' &&
@@ -171,6 +184,89 @@ check('tilt sign and saturation',
   for (const id of ['w0', 'w3', 'w4', 'w5']) toggleWeight(comm, st, id);
   const r = assay(comm, st);
   check('par+1 settlement ranks A', r.verdict === 'exact' && st.rank === 'A', JSON.stringify(r));
+}
+
+// --- M4 system behaviour ---
+{
+  // VII false weights: touchstone costs an attempt, marks the
+  // weight, re-test is a free named denial; stamped-exact trap
+  // misses by its false count (the deduction).
+  const comm = commissionByIndex(7);
+  const st = createState(comm);
+  const falseId = comm.falseIds[0];
+  const falseVal = comm.weights.find((w) => w.id === falseId).value;
+  let r = useTouchstone(comm, st, falseId);
+  check('VII touchstone marks false weight, costs an attempt',
+    r.ok && r.verdict === 'false' && r.trueValue === falseVal - 1 &&
+    st.known[falseId] === 'false' && st.assaysLeft === 2 && st.attemptsUsed === 1,
+    JSON.stringify(r));
+  r = useTouchstone(comm, st, falseId);
+  check('VII re-test denied by name, free',
+    !r.ok && r.reason === 'already-known' && st.assaysLeft === 2);
+  const trap = solve(comm, { ignoreFalse: true });
+  const tst = createState(comm);
+  for (const id of trap.ids) toggleWeight(comm, tst, id);
+  check('VII stamps promise exact on the trap line', panTotal(comm, tst) === comm.target);
+  r = assay(comm, tst);
+  check('VII trap misses light by its false count',
+    r.verdict === 'too-light' && r.amount === trap.falseCount && trap.falseCount >= 1,
+    JSON.stringify(r));
+  // touchstone sealed where the system is not awake
+  const sealed = useTouchstone(commissionByIndex(8), createState(commissionByIndex(8)), 'w0');
+  check('VIII touchstone sealed denial', !sealed.ok && sealed.reason === 'touchstone-sealed');
+}
+{
+  // VIII patience: fee per miss, third miss leaves with an
+  // attempt still in hand, first-attempt exact earns the tip.
+  const comm = commissionByIndex(8);
+  const st = createState(comm);
+  toggleWeight(comm, st, 'w0'); // 5, far light
+  let r = assay(comm, st);
+  check('VIII first miss fee 2', r.fee === 2 && st.status === 'weighing');
+  assay(comm, st);
+  r = assay(comm, st);
+  check('VIII third miss leaves with attempt in hand',
+    st.status === 'withdrawn' && st.failReason === 'patience' &&
+    st.assaysLeft === 1 && r.fee === 6, JSON.stringify(r));
+  const sol = solve(comm);
+  const tst = createState(comm);
+  for (const id of sol.ids) toggleWeight(comm, tst, id);
+  r = assay(comm, tst);
+  check('VIII first-attempt exact earns tip, no fee',
+    r.verdict === 'exact' && r.tip === FIRST_ASSAY_TIP && r.fee === 0);
+}
+{
+  // IX counterpoise: rider slides, clamps with named denial,
+  // counts toward the pan; sealed elsewhere.
+  const comm = commissionByIndex(9);
+  const st = createState(comm);
+  let r = slideCounterpoise(comm, st, 1);
+  check('IX rider slides to +1', r.ok && st.counterpoise === 1);
+  slideCounterpoise(comm, st, 1);
+  r = slideCounterpoise(comm, st, 1);
+  check('IX rider at-limit denial named, free',
+    !r.ok && r.reason === 'rider-at-limit' && st.counterpoise === 2);
+  toggleWeight(comm, st, 'w0'); // 3
+  check('IX effective total counts the rider', effectivePanTotal(comm, st) === 5);
+  const sealed = slideCounterpoise(commissionByIndex(7), createState(commissionByIndex(7)), 1);
+  check('VII rider sealed denial', !sealed.ok && sealed.reason === 'counterpoise-sealed');
+}
+{
+  // XII combined: solver line uses false weights and the rider;
+  // a touchstone spend forfeits the first-attempt tip.
+  const comm = commissionByIndex(12);
+  const sol = solve(comm);
+  check('XII solver line uses false weights + rider',
+    sol.falseCount >= 1 && sol.counterpoise !== 0, JSON.stringify(sol));
+  const st = createState(comm);
+  useTouchstone(comm, st, comm.weights[0].id);
+  for (const id of sol.ids) toggleWeight(comm, st, id);
+  for (let i = 0; i < Math.abs(sol.counterpoise); i++)
+    slideCounterpoise(comm, st, Math.sign(sol.counterpoise));
+  const r = assay(comm, st);
+  check('XII settles after touchstone, tip forfeit, attempts spent',
+    r.verdict === 'exact' && r.tip === 0 && st.attemptsUsed === 2 &&
+    st.assaysLeft === 2, JSON.stringify(r));
 }
 
 console.log(`smoke: ${passed} passed, ${failed} failed`);

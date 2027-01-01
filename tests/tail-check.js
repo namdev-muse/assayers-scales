@@ -1,4 +1,4 @@
-// The Assayer's Scales v0.3.0 — tail check: shipped files,
+// The Assayer's Scales v0.4.0 — tail check: shipped files,
 // version strings, identity hygiene.
 import fs from 'node:fs';
 import path from 'node:path';
@@ -17,11 +17,11 @@ for (const f of ['index.html', 'style.css', 'game.js', 'physics.js', 'README.md'
   check('ships ' + f, fs.existsSync(path.join(ROOT, f)));
 }
 const pkg = JSON.parse(read('package.json'));
-check('package version 0.3.0', pkg.version === '0.3.0', pkg.version);
+check('package version 0.4.0', pkg.version === '0.4.0', pkg.version);
 check('package name assayers-scales', pkg.name === 'assayers-scales');
 const index = read('index.html');
-check('style cache-bust 0.3.0', index.includes('style.css?v=0.3.0'));
-check('game cache-bust 0.3.0', index.includes('game.js?v=0.3.0'));
+check('style cache-bust 0.4.0', index.includes('style.css?v=0.4.0'));
+check('game cache-bust 0.4.0', index.includes('game.js?v=0.4.0'));
 check('title present', index.includes("The Assayer's Scales"));
 check('unpkg three 0.160.0 import map',
   index.includes('https://unpkg.com/three@0.160.0/build/three.module.js'));
@@ -33,9 +33,12 @@ check('ledger-book UI shipped',
   index.includes('id="ledger-card"'));
 check('rule chips + assay button in HUD',
   index.includes('id="rule-chips"') && index.includes('id="assay-btn"'));
+check('touchstone + rider controls in HUD',
+  index.includes('id="touchstone-btn"') && index.includes('id="rider-minus-btn"') &&
+  index.includes('id="rider-plus-btn"') && index.includes('id="rider-note"'));
 const game = read('game.js');
-check('game.js header version 0.3.0', game.includes("The Assayer's Scales v0.3.0"));
-check('physics import cache-bust 0.3.0', game.includes('physics.js?v=0.3.0'));
+check('game.js header version 0.4.0', game.includes("The Assayer's Scales v0.4.0"));
+check('physics import cache-bust 0.4.0', game.includes('physics.js?v=0.4.0'));
 check('test hook window.__game', game.includes('window.__game'));
 check('DPR capped at 1.5', game.includes('Math.min(window.devicePixelRatio || 1, 1.5)'));
 check('deep links supported', game.includes("params.get('level')") &&
@@ -49,8 +52,8 @@ check('no neon identity', !/neon/i.test(game) && !/neon/i.test(index));
 check('no curfew/buoy leftovers',
   !/curfew|buoy|watchman/i.test(game) && !/curfew|buoy/i.test(index));
 const physics = read('physics.js');
-check('physics header version 0.3.0', physics.includes("The Assayer's Scales v0.3.0"));
-check('physics VERSION 0.3.0', physics.includes("VERSION = '0.3.0'"));
+check('physics header version 0.4.0', physics.includes("The Assayer's Scales v0.4.0"));
+check('physics VERSION 0.4.0', physics.includes("VERSION = '0.4.0'"));
 check('commissions I-XII in sim',
   /Dowry Ingot/.test(physics) && /First Casting/.test(physics) &&
   /Arsenal Payroll/.test(physics) && /Glassmaster/.test(physics) &&
@@ -63,8 +66,9 @@ check('depth seeds dressed in game',
   game.includes('feeSlateProp') && game.includes('counterpoiseNotches'));
 check('sim has no DOM', !physics.includes('document.') && !physics.includes('window.'));
 check('sim has no Math.random', !physics.includes('Math.random'));
-check('depth systems sealed in sim',
-  physics.includes('falseWeights: false, patience: false, counterpoise: false'));
+check('depth systems unsealed in sim',
+  physics.includes('falseWeights: true, patience: true, counterpoise: true') &&
+  physics.includes('useTouchstone') && physics.includes('slideCounterpoise'));
 check('system helpers bound',
   physics.includes('touchstone') && physics.includes('patienceAfter') &&
   physics.includes('moveCounterpoise'));
@@ -78,6 +82,8 @@ check('README lists commissions',
   /Crane Master/.test(readme) && /Altar Ingot/.test(readme) &&
   /Sealed Bar/.test(readme) && /Coronation Ingot/.test(readme));
 check('README controls', /Shift\+R/.test(readme) && /Space/.test(readme));
+check('README depth systems', /touchstone/i.test(readme) &&
+  /counterpoise/i.test(readme) && /patience/i.test(readme));
 
 console.log('tail-check: ' + passed + ' passed, ' + failed + ' failed');
 process.exit(failed ? 1 : 0);

@@ -1,10 +1,11 @@
-// The Assayer's Scales v0.3.0 — bot certification.
+// The Assayer's Scales v0.4.0 — bot certification.
 // Per commission: the exact solver settles at par in one assay;
 // the greedy largest-first assayer (one strategy, never reconsiders)
 // fails II onward; 2000 seeded random subsets almost never balance;
 // assaying an empty pan forever never settles.
 import {
   COMMISSIONS, createState, toggleWeight, assay, solve, parOf, greedy,
+  systemsFor, commissionByIndex, slideCounterpoise, useTouchstone,
 } from '../physics.js';
 
 let passed = 0, failed = 0;
@@ -29,11 +30,14 @@ for (const comm of COMMISSIONS) {
   const sol = solve(comm);
   const st = createState(comm);
   for (const id of sol.ids) toggleWeight(comm, st, id);
+  for (let i = 0; i < Math.abs(sol.counterpoise); i++)
+    slideCounterpoise(comm, st, Math.sign(sol.counterpoise));
   const r = assay(comm, st);
   check(`${comm.roman} solver settles at par ${sol.par} rank S in 1 assay`,
     r.verdict === 'exact' && st.rank === 'S' && r.weightsUsed === parOf(comm),
     JSON.stringify(sol));
-  console.log(`    ${comm.roman} solver line: ${sol.values.join(' + ')} = ${comm.target} (par ${sol.par})`);
+  console.log(`    ${comm.roman} solver line: ${sol.values.join(' + ')}` +
+    ` (stamps ${sol.stampedTotal}, true ${sol.trueTotal}, rider ${sol.counterpoise}) = ${comm.target} (par ${sol.par})`);
 
   // greedy largest-first, one assay, no reconsidering
   const g = greedy(comm);
@@ -72,6 +76,72 @@ for (const comm of COMMISSIONS) {
   let settled = false;
   for (let i = 0; i < 50; i++) if (assay(comm, est).verdict === 'exact') settled = true;
   check(`${comm.roman} empty-pan bot never settles`, !settled && est.status === 'weighing');
+}
+
+// --- M4 ablation: each system load-bearing ---
+// False weights (VII, X-XII): the stamps-trusting solver's line
+// misses in the real sim by its false count; the true solver
+// line lays a false weight. Counterpoise (IX-XII): locking the
+// rider at 0 raises par by a weight; the solver line slides it.
+// Patience (VIII, X-XII): greedy's miss is priced, the third
+// miss ends the commission with an attempt unspent, and the
+// solver's first-attempt balance earns the tip.
+for (const comm of COMMISSIONS) {
+  const sys = systemsFor(comm.index);
+  const sol = solve(comm);
+  if (sys.falseWeights) {
+    const trust = solve(comm, { ignoreFalse: true });
+    const tst = createState(comm);
+    for (const id of trust.ids) toggleWeight(comm, tst, id);
+    for (let i = 0; i < Math.abs(trust.counterpoise); i++)
+      slideCounterpoise(comm, tst, Math.sign(trust.counterpoise));
+    const tr = assay(comm, tst);
+    check(`${comm.roman} ablation false: stamps-trusting line misses, solver lays a false weight`,
+      tr.verdict !== 'exact' && sol.falseCount >= 1,
+      JSON.stringify({ trust, tr }));
+    console.log(`    ${comm.roman} stamps-trusting ${trust.values.join(' + ')} misses ${tr.verdict} by ${tr.amount}`);
+  }
+  if (sys.counterpoise) {
+    const locked = solve(comm, { riderOff: true });
+    check(`${comm.roman} ablation rider: locked rider is dearer, solver slides it`,
+      locked && locked.par > sol.par && sol.counterpoise !== 0,
+      JSON.stringify({ locked: locked && locked.par, par: sol.par }));
+    console.log(`    ${comm.roman} rider locked par ${locked.par} vs rider par ${sol.par} (notch ${sol.counterpoise})`);
+  }
+  if (sys.patience) {
+    const gst = createState(comm);
+    toggleWeight(comm, gst, comm.weights[0].id);
+    let gr = assay(comm, gst);
+    const feeAfterOne = gr.fee;
+    assay(comm, gst); gr = assay(comm, gst);
+    check(`${comm.roman} ablation patience: miss priced, third miss leaves with attempt in hand`,
+      feeAfterOne === 2 && gst.status === 'withdrawn' &&
+      gst.failReason === 'patience' && gst.assaysLeft === 1,
+      JSON.stringify(gr));
+    const sst = createState(comm);
+    for (const id of sol.ids) toggleWeight(comm, sst, id);
+    for (let i = 0; i < Math.abs(sol.counterpoise); i++)
+      slideCounterpoise(comm, sst, Math.sign(sol.counterpoise));
+    const sr = assay(comm, sst);
+    check(`${comm.roman} ablation patience: first-attempt balance earns the tip`,
+      sr.verdict === 'exact' && sr.tip === 5 && sr.fee === 0, JSON.stringify(sr));
+  }
+}
+{
+  // Touchstone tradeoff (VII): testing a suspect in the trap
+  // line identifies the lie for one attempt, leaving enough
+  // attempts to settle at par; guessing without it risks the
+  // miss. Both lines fit the budget — the choice is real.
+  const comm = commissionByIndex(7);
+  const sol = solve(comm);
+  const st = createState(comm);
+  const suspect = sol.ids.find((id) => comm.falseIds.includes(id));
+  const tr = useTouchstone(comm, st, suspect);
+  for (const id of sol.ids) toggleWeight(comm, st, id);
+  const r = assay(comm, st);
+  check('VII touchstone-then-settle fits the budget at par',
+    tr.verdict === 'false' && r.verdict === 'exact' && st.rank === 'S' &&
+    st.attemptsUsed === 2 && st.assaysLeft === 1, JSON.stringify({ tr, r }));
 }
 
 console.log(`bot: ${passed} passed, ${failed} failed`);

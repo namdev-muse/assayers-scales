@@ -1,4 +1,4 @@
-// The Assayer's Scales v0.3.0 — headless render check.
+// The Assayer's Scales v0.4.0 — headless render check.
 // Serves the game locally, drives it through the public keyboard
 // input and the __game hook, and captures menu / commission / mid /
 // settled / portrait / wide screenshots for the eye-check.
@@ -30,10 +30,10 @@ let failed = 0;
   await goto();
   let st = await page.evaluate(() => window.__game.state());
   check('menu over live assay office', st.screen === 'menu', st.screen);
-  check('version hook 0.3.0', await page.evaluate(() => window.__game.version) === '0.3.0');
+  check('version hook 0.4.0', await page.evaluate(() => window.__game.version) === '0.4.0');
   check('ledger lists 12 commissions',
     await page.evaluate(() => document.querySelectorAll('.commission-entry').length) === 12);
-  check('no sealed entries at M3 (full book)', await page.evaluate(() =>
+  check('no sealed entries (full book)', await page.evaluate(() =>
     document.querySelectorAll('.commission-entry.sealed').length) === 0);
   check('settings wired', await page.evaluate(() =>
     !!document.getElementById('set-mute') && !!document.getElementById('set-motion') &&
@@ -166,31 +166,47 @@ let failed = 0;
     JSON.stringify(st));
   await shot(path.join(SHOTS, 'commission4.png'));
 
-  // Commission XII (M3 climax, par 5, 12 bench weights, stamp 128).
+  // Commission XII (M4 combined climax: 3 false weights,
+  // patience, rider; stamp 128, par 5, 12 bench weights
+  // 6,8,9,10,11,12,18,19,20,22,29,40; false stamps 20/29/40).
   await page.evaluate(() => window.__game.start(12));
   await page.waitForTimeout(600);
   st = await page.evaluate(() => window.__game.state());
-  check('commission XII target 128 par 5',
-    st.roman === 'XII' && st.target === 128 && st.par === 5, JSON.stringify(st));
-  check('sealed rules named honestly past their wake commission',
-    await page.evaluate(() =>
-      document.getElementById('rule-chips').textContent.includes('rule sealed in the ledger')));
-  await page.evaluate(() => window.__game.inspectSeed('touchstone'));
-  check('touchstone line honest at XII', await page.evaluate(() =>
-    /still sealed in the ledger/.test(document.getElementById('readout').textContent)));
+  check('commission XII target 128 par 5, four attempts, all systems awake',
+    st.roman === 'XII' && st.target === 128 && st.par === 5 &&
+    st.assaysLeft === 4 && st.systems.falseWeights && st.systems.patience &&
+    st.systems.counterpoise, JSON.stringify(st));
+  check('live rule chips at XII (nothing sealed)',
+    await page.evaluate(() => {
+      const t = document.getElementById('rule-chips').textContent;
+      return t.includes('false weights') && t.includes('patience') &&
+        t.includes('counterpoise') && !t.includes('sealed');
+    }));
+  check('touchstone + rider controls shown at XII', await page.evaluate(() =>
+    !document.getElementById('touchstone-btn').classList.contains('hidden') &&
+    !document.getElementById('rider-plus-btn').classList.contains('hidden')));
   await shot(path.join(SHOTS, 'commission12.png'));
-  // Greedy line on XII (35+34+30+28=127, indices 11,10,9,8) misses by 1.
-  for (const i of [11, 10, 9, 8]) await placeIndex(page, i);
+  // Greedy line on XII (40+29+22+20+12 stamps 123, true 120 with
+  // three false weights aboard, indices 11,10,9,8,5) misses by 8
+  // and the fee rises.
+  for (const i of [11, 10, 9, 8, 5]) await placeIndex(page, i);
   await page.keyboard.press('Enter');
   await page.waitForTimeout(400);
-  check('greedy line on XII too light by 1', await page.evaluate(() =>
-    /too light by 1/.test(document.getElementById('readout').textContent)));
-  await shot(path.join(SHOTS, 'commission12-greedy.png'));
-  // Solver line (34+30+28+20+16, indices 10,9,8,6,5): take back 35.
-  for (const i of [11, 6, 5]) await placeIndex(page, i);
   st = await page.evaluate(() => window.__game.state());
-  check('solver weights on pan total 128, five weights',
-    st.total === 128 && st.weightsUsed === 5, JSON.stringify(st));
+  check('greedy line on XII too light by 8, fee 2',
+    st.fee === 2 && st.misses === 1 && await page.evaluate(() =>
+      /too light by 8/.test(document.getElementById('readout').textContent)),
+    JSON.stringify(st));
+  await shot(path.join(SHOTS, 'commission12-greedy.png'));
+  // Solver line (40+29+22+20+19 stamps 130, true 127, rider +1):
+  // take back 12, lay 19, slide the rider with E.
+  for (const i of [5, 7]) await placeIndex(page, i);
+  await page.keyboard.press('KeyE');
+  await page.waitForTimeout(400);
+  st = await page.evaluate(() => window.__game.state());
+  check('solver weights + rider effective 128, five weights',
+    st.total === 130 && st.effectiveTotal === 128 && st.counterpoise === 1 &&
+    st.weightsUsed === 5, JSON.stringify(st));
   await shot(path.join(SHOTS, 'commission12-pan.png'));
   await page.keyboard.press('Enter');
   await page.waitForTimeout(1700);
@@ -199,13 +215,78 @@ let failed = 0;
     st.status === 'settled' && st.rank === 'S', JSON.stringify(st));
   await shot(path.join(SHOTS, 'commission12-settled.png'));
 
-  // Commission VII (near-pair bench) for the scorecard sweep.
+  // Commission VIII: patience alone — four attempts, fee priced.
+  await page.evaluate(() => window.__game.start(8));
+  await page.waitForTimeout(600);
+  st = await page.evaluate(() => window.__game.state());
+  check('commission VIII patience awake, four attempts',
+    st.systems.patience && !st.systems.falseWeights && st.assaysLeft === 4,
+    JSON.stringify(st));
+  await placeIndex(page, 0); // the 5
+  await page.keyboard.press('Enter');
+  await page.waitForTimeout(400);
+  st = await page.evaluate(() => window.__game.state());
+  check('VIII miss raises fee to 2', st.fee === 2 && st.misses === 1 &&
+    await page.evaluate(() =>
+      /fee rises to 2 ducats/.test(document.getElementById('readout').textContent)),
+    JSON.stringify(st));
+  await shot(path.join(SHOTS, 'commission8.png'));
+
+  // Commission IX: counterpoise alone — C takes hold, arrows
+  // slide. Solver 32+20+15+14+13 stamps 94, rider -1 (indices
+  // 10,9,8,7,6).
+  await page.evaluate(() => window.__game.start(9));
+  await page.waitForTimeout(600);
+  st = await page.evaluate(() => window.__game.state());
+  check('commission IX counterpoise awake',
+    st.systems.counterpoise && !st.systems.falseWeights && st.par === 5,
+    JSON.stringify(st));
+  for (const i of [10, 9, 8, 7, 6]) await placeIndex(page, i);
+  await page.keyboard.press('KeyC');
+  await page.keyboard.press('ArrowLeft');
+  await page.waitForTimeout(400);
+  st = await page.evaluate(() => window.__game.state());
+  check('IX rider held and slid to -1, effective 93',
+    st.riderHeld && st.counterpoise === -1 && st.effectiveTotal === 93,
+    JSON.stringify(st));
+  await shot(path.join(SHOTS, 'commission9.png'));
+  await page.keyboard.press('Enter');
+  await page.waitForTimeout(1700);
+  st = await page.evaluate(() => window.__game.state());
+  check('commission IX settled at par, rank S',
+    st.status === 'settled' && st.rank === 'S', JSON.stringify(st));
+
+  // Commission VII: false weights alone. Bench
+  // 4,5,6,8,9,12,15,22,23,27; false stamps 22/27. Test the 27
+  // (cursor index 9) on the touchstone with T, then settle the
+  // solver line 27+23+9+8 (stamps 67, true 66).
   await page.evaluate(() => window.__game.start(7));
   await page.waitForTimeout(600);
   st = await page.evaluate(() => window.__game.state());
-  check('commission VII target 66 par 4',
-    st.roman === 'VII' && st.target === 66 && st.par === 4, JSON.stringify(st));
+  check('commission VII target 66 par 4, false weights awake',
+    st.roman === 'VII' && st.target === 66 && st.par === 4 &&
+    st.systems.falseWeights && !st.systems.counterpoise, JSON.stringify(st));
   await shot(path.join(SHOTS, 'commission7.png'));
+  for (let i = 0; i < 9; i++) await page.keyboard.press('ArrowRight');
+  await page.keyboard.press('KeyT');
+  await page.waitForTimeout(400);
+  st = await page.evaluate(() => window.__game.state());
+  check('VII touchstone marks the 27 false, costs an attempt',
+    st.knownValues[27] === 'false' && st.assaysLeft === 2 &&
+    await page.evaluate(() =>
+      /27 is FALSE/.test(document.getElementById('readout').textContent)),
+    JSON.stringify(st));
+  await shot(path.join(SHOTS, 'commission7-touchstone.png'));
+  for (const i of [9, 8, 4, 3]) await placeIndex(page, i);
+  st = await page.evaluate(() => window.__game.state());
+  check('VII solver pan stamps 67, effective 66',
+    st.total === 67 && st.effectiveTotal === 66 && st.weightsUsed === 4,
+    JSON.stringify(st));
+  await page.keyboard.press('Enter');
+  await page.waitForTimeout(1700);
+  st = await page.evaluate(() => window.__game.state());
+  check('commission VII settled at par, rank S',
+    st.status === 'settled' && st.rank === 'S', JSON.stringify(st));
 
   check('no console errors (1600x900)', errors.length === 0, errors.join(' | '));
   await close();
