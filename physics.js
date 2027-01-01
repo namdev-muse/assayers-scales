@@ -1,4 +1,4 @@
-// The Assayer's Scales v0.2.1 — pure simulation.
+// The Assayer's Scales v0.3.0 — pure simulation.
 // No DOM, no rendering, no randomness: the commissions, the
 // balance arithmetic, ranks and the exact subset solver live here
 // so the smoke and bot harnesses can certify every commission
@@ -16,7 +16,7 @@
 // most par+2). There is no oracle: the beam tilt and the left-pan
 // total show the state of the scales, never which weights to pick.
 
-export const VERSION = '0.2.1';
+export const VERSION = '0.3.0';
 
 // Depth systems, sealed at M1 (binding rules in the sprint
 // GOAL.md): false weights wake commission VII, merchant patience
@@ -92,7 +92,7 @@ export function effectiveTotal(panTotalValue, counterpoiseStep) {
   return panTotalValue + counterpoiseStep;
 }
 
-// --- Commissions I–VI (M1–M2). Bench weights are stamped numerals;
+// --- Commissions I–XII (M1–M3). Bench weights are stamped numerals;
 // the ingot's stamp is the target. Each commission is certified
 // by tests/bot.js: the exact solver settles at par in one assay,
 // the greedy largest-first assayer fails II onward outright (the
@@ -129,6 +129,32 @@ export const COMMISSIONS = [
   commission(6, 'VI', 'The Doge’s Mint Trial Ingot', 'the Mint warden', 86,
     [5, 6, 7, 8, 11, 14, 15, 17, 19, 23, 26],
     'The counterpoise rider is dressed and its beam notched −2 to +2, sealed until Commission IX. Five weights settle the trial ingot at par.'),
+  // M3: the full book, systems still sealed. Benches anticipate
+  // the M4 unsealing: VII is crowded with near pairs (3/4, 6/7,
+  // 37/38) a false weight can hide among; VIII's greedy line
+  // strands 1 with the purse watching; IX carries par-size
+  // subsets at stamp ±1/±2 for the rider to answer; X's four
+  // heaviest (22+23+24+25) strand 1; XI has a single par line;
+  // XII has no small weights at all — five great weights or none.
+  // Sawtooth: VII/VIII par 4, IX–XII par 5, XII the climax.
+  commission(7, 'VII', 'The Gilders’ Guild Trial', 'Guildmaster Tron', 66,
+    [3, 4, 6, 7, 14, 16, 30, 34, 37, 38],
+    'Near pairs crowd this bench — 3 beside 4, 37 beside 38. The touchstone’s rule is still sealed in the ledger; for now trust the stamps, but count them twice.'),
+  commission(8, 'VIII', 'A Levant Captain’s Prize Bar', 'Captain Soranzo, off Corfu', 73,
+    [5, 6, 8, 11, 13, 14, 17, 19, 23, 30],
+    'The captain’s purse sits by the seal, its fee rule still sealed. Settle on the first assay if you can — a miss should never be spent carelessly.'),
+  commission(9, 'IX', 'The Arsenal Crane Master’s Ingot', 'Crane master Vianello', 93,
+    [3, 4, 6, 7, 8, 9, 12, 14, 25, 29, 34],
+    'The rider waits at the centre notch, its rule still sealed. Small weights fill the gaps here — five settle the ingot at par.'),
+  commission(10, 'X', 'The Patriarch’s Altar Ingot', 'the Patriarch’s sacristan', 95,
+    [4, 5, 6, 8, 9, 13, 16, 22, 23, 24, 25],
+    'Four great weights — 22, 23, 24, 25 — beg to be laid together and strand the pan one short. Five weights settle the altar ingot at par.'),
+  commission(11, 'XI', 'The Moneychanger’s Sealed Bar', 'Moneychanger Querini', 103,
+    [4, 5, 6, 7, 10, 11, 13, 14, 15, 18, 29, 33],
+    'Querini swears only one five-weight line in this bench is honest. Find it before the assays run out.'),
+  commission(12, 'XII', 'The Doge’s Coronation Ingot', 'the Doge’s chamberlain', 128,
+    [8, 10, 12, 13, 14, 16, 20, 24, 28, 30, 34, 35],
+    'No small weights for the coronation ingot — five great weights, exact, or the chamberlain takes it back to the Mint.'),
 ];
 
 export function commissionByIndex(index) {

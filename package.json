@@ -1,6 +1,6 @@
 {
   "name": "assayers-scales",
-  "version": "0.2.1",
+  "version": "0.3.0",
   "private": true,
   "type": "module",
   "description": "The Assayer's Scales — a 3D Venetian assay-office balance puzzle. Lay brass weights on the great balance, match the merchant's ingot exactly, and seal the commission before your assays run out.",

@@ -30,7 +30,7 @@ assays run out.
 - **Shift+R twice** begins the commission anew, **M** toggles
   sound, **Esc** returns to the commission book.
 
-## Commissions (v0.2.1)
+## Commissions (v0.3.0)
 
 | # | Commission | Stamp | Par |
 |---|------------|-------|-----|
@@ -40,14 +40,19 @@ assays run out.
 | IV | A Murano Glassmaster's Fee | 46 | 3 |
 | V | The Spice Merchant's Strongbox Bar | 61 | 4 |
 | VI | The Doge's Mint Trial Ingot | 86 | 5 |
+| VII | The Gilders' Guild Trial | 66 | 4 |
+| VIII | A Levant Captain's Prize Bar | 73 | 4 |
+| IX | The Arsenal Crane Master's Ingot | 93 | 5 |
+| X | The Patriarch's Altar Ingot | 95 | 5 |
+| XI | The Moneychanger's Sealed Bar | 103 | 5 |
+| XII | The Doge's Coronation Ingot | 128 | 5 |
 
-Commissions VII–XII are sealed in the ledger book, to be entered
-as the sprint proceeds. Three rules wait sealed with them, their
-instruments already on show: the touchstone for false weights
-(from IV, wakes VII), the merchant's purse and fee slate for
-patience (from V, wakes VIII), and the dressed, notched
-counterpoise rider (from VI, wakes IX). Clicking one names its
-seal; none of them bites yet.
+The full book of twelve is entered. Three rules still wait sealed
+in the ledger, their instruments already on show: the touchstone
+for false weights (from IV), the merchant's purse and fee slate
+for patience (from V), and the dressed, notched counterpoise
+rider (from VI). Clicking one names its seal; none of them bites
+yet — the benches of VII–XII are laid in anticipation of them.
 
 ![Commission I on the bench](docs/screenshots/commission1.png)
 

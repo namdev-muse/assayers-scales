@@ -1,4 +1,4 @@
-// The Assayer's Scales v0.2.1 — 3D assay-office balance puzzle.
+// The Assayer's Scales v0.3.0 — 3D assay-office balance puzzle.
 // Three.js scene + ledger UI over the pure sim in physics.js.
 // One verb: place / take back brass weights on the left pan, then
 // assay against the merchant's ingot. Discrete taps only.
@@ -7,7 +7,7 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import {
   VERSION, COMMISSIONS, SYSTEMS, SYSTEM_WAKES, createState, toggleWeight,
   assay as assaySim, panTotal, parOf, panCapacity, tiltFor, commissionByIndex,
-} from './physics.js?v=0.2.1';
+} from './physics.js?v=0.3.0';
 
 const $ = (id) => document.getElementById(id);
 const params = new URLSearchParams(location.search);
@@ -509,10 +509,19 @@ const SEED_LINES = {
   counterpoise: 'The counterpoise rider sits dressed at the centre notch, its scale ' +
     'marked −2 to +2 — sealed until Commission IX. For now the beam answers to the pans alone.',
 };
+const SEED_WAKE = { touchstone: 7, purse: 8, counterpoise: 9 };
+const SEED_LINES_SEALED = {
+  touchstone: 'The touchstone lies ready, its gold streaks bright — but its rule ' +
+    'is still sealed in the ledger. For now every stamped numeral tells the truth.',
+  purse: 'The merchant’s purse and the fee slate wait beside the seal — the fee ' +
+    'rule is still sealed in the ledger. For now a miss costs an assay and nothing more.',
+  counterpoise: 'The counterpoise rider sits dressed at the centre notch, its scale ' +
+    'marked −2 to +2 — its rule is still sealed in the ledger. For now the beam answers to the pans alone.',
+};
 function inspectSeed(name) {
   if (screen !== 'play' || !SEED_LINES[name]) return;
   ensureAudio(); sfx.tick();
-  readout(SEED_LINES[name]);
+  readout(comm.index >= SEED_WAKE[name] ? SEED_LINES_SEALED[name] : SEED_LINES[name]);
 }
 
 // ---------- bench weights ----------
@@ -555,6 +564,7 @@ function layoutWeights(comm) {
   const n = comm.weights.length;
   comm.weights.forEach((w, i) => {
     const mesh = buildWeightMesh(w);
+    if (n > 11) mesh.scale.setScalar(.9);
     const x = n === 1 ? 0 : -3.8 + (7.6 * i) / (n - 1);
     const benchPos = new THREE.Vector3(x, BENCH_Y, 1.42);
     mesh.position.copy(benchPos);
@@ -647,8 +657,10 @@ function updateHud() {
     patience: comm.index >= 5 ? 'purse & fee slate' : 'patience',
     counterpoise: comm.index >= 6 ? 'rider −2…+2' : 'counterpoise',
   };
+  const wakeIndex = { falseWeights: 7, patience: 8, counterpoise: 9 };
   $('rule-chips').innerHTML = Object.keys(SYSTEMS).map((k) =>
-    `<span class="chip"><b>?</b> ${seedLabel[k]} · wakes ${SYSTEM_WAKES[k]}</span>`).join('');
+    `<span class="chip"><b>?</b> ${seedLabel[k]} · ` +
+    `${comm.index >= wakeIndex[k] ? 'rule sealed in the ledger' : 'wakes ' + SYSTEM_WAKES[k]}</span>`).join('');
 }
 function buildMenu() {
   const list = $('commission-list');
@@ -916,7 +928,7 @@ updateHud();
 const deepLevel = Number(params.get('level'));
 if (deepLevel && commissionByIndex(deepLevel)) startCommission(deepLevel);
 else showMenu();
-void UNLOCK; // all shipped commissions are open; VII–XII are sealed until built
+void UNLOCK; // all twelve commissions are open in the book (M3)
 
 let last = performance.now();
 function frame(now) {
