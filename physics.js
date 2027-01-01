@@ -1,4 +1,4 @@
-// The Assayer's Scales v0.1.0 — pure simulation.
+// The Assayer's Scales v0.2.0 — pure simulation.
 // No DOM, no rendering, no randomness: the commissions, the
 // balance arithmetic, ranks and the exact subset solver live here
 // so the smoke and bot harnesses can certify every commission
@@ -16,7 +16,7 @@
 // most par+2). There is no oracle: the beam tilt and the left-pan
 // total show the state of the scales, never which weights to pick.
 
-export const VERSION = '0.1.0';
+export const VERSION = '0.2.0';
 
 // Depth systems, sealed at M1 (binding rules in the sprint
 // GOAL.md): false weights wake commission VII, merchant patience
@@ -92,10 +92,10 @@ export function effectiveTotal(panTotalValue, counterpoiseStep) {
   return panTotalValue + counterpoiseStep;
 }
 
-// --- Commissions I–III (M1). Bench weights are stamped numerals;
+// --- Commissions I–VI (M1–M2). Bench weights are stamped numerals;
 // the ingot's stamp is the target. Each commission is certified
 // by tests/bot.js: the exact solver settles at par in one assay,
-// the greedy largest-first assayer fails II and III outright (the
+// the greedy largest-first assayer fails II onward outright (the
 // classic subset-sum trap — the big weight strands a remainder no
 // bench weight can fill), and random subsets almost never balance.
 function commission(index, roman, name, merchant, target, values, hint) {
@@ -108,14 +108,27 @@ function commission(index, roman, name, merchant, target, values, hint) {
 
 export const COMMISSIONS = [
   commission(1, 'I', 'The Widow’s Dowry Ingot', 'Widow Barbarigo', 38,
-    [2, 3, 5, 11, 12, 13, 14],
+    [2, 4, 5, 11, 12, 13, 14],
     'Click a weight to lay it on the left pan; click it again to take it back. Balance the ingot exactly, then press Enter to assay.'),
   commission(2, 'II', 'A Factor’s First Casting', 'Factor Morosini', 40,
-    [5, 7, 8, 12, 16, 17, 18, 19],
+    [4, 5, 7, 8, 12, 16, 18, 19],
     'The heaviest weights are not always the honest road — a great weight can strand a remainder nothing on the bench can fill.'),
   commission(3, 'III', 'The Arsenal Payroll Bar', 'the Arsenal paymaster', 54,
-    [4, 5, 7, 11, 15, 18, 20, 22, 24],
+    [4, 5, 7, 9, 11, 18, 20, 22, 24],
     'Four weights settle this bar at par. Count the pan total against the stamp before you spend an assay.'),
+  // M2 sawtooth: IV rest beat (par 3, two par lines), V spike
+  // (par 4 among near-miss decoys 32/33), VI combined pressure
+  // (par 5, eleven weights; greedy 26+23+19+17 = 85 strands 1).
+  // Each still fails greedy and keeps A/B settlements reachable.
+  commission(4, 'IV', 'A Murano Glassmaster’s Fee', 'Glassmaster Loredan of Murano', 46,
+    [3, 7, 9, 11, 12, 15, 20, 30],
+    'A black touchstone now lies on the bench, sealed until Commission VII — for now it only watches. Three weights settle this fee at par.'),
+  commission(5, 'V', 'The Spice Merchant’s Strongbox Bar', 'Spice merchant Contarini', 61,
+    [4, 5, 6, 9, 11, 21, 26, 32, 33, 39],
+    'The merchant sets his purse and the fee slate beside the seal, sealed until Commission VIII. Beware the near weights: 32 and 33 both look honest.'),
+  commission(6, 'VI', 'The Doge’s Mint Trial Ingot', 'the Mint warden', 86,
+    [5, 6, 7, 8, 11, 14, 15, 17, 19, 23, 26],
+    'The counterpoise rider is dressed and its beam notched −2 to +2, sealed until Commission IX. Five weights settle the trial ingot at par.'),
 ];
 
 export function commissionByIndex(index) {
@@ -166,7 +179,7 @@ export function rankFor(weightsUsed, par) {
 
 // Greedy largest-first assayer: take every weight that still fits
 // under the target, heaviest first, then assay once. The bot
-// harness proves this one-strategy player fails II and III.
+// harness proves this one-strategy player fails II onward.
 export function greedy(comm) {
   let remaining = comm.target;
   const picked = [];

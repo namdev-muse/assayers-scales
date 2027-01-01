@@ -30,17 +30,24 @@ assays run out.
 - **Shift+R twice** begins the commission anew, **M** toggles
   sound, **Esc** returns to the commission book.
 
-## Commissions (v0.1.0)
+## Commissions (v0.2.0)
 
 | # | Commission | Stamp | Par |
 |---|------------|-------|-----|
 | I | The Widow's Dowry Ingot | 38 | 3 |
 | II | A Factor's First Casting | 40 | 3 |
 | III | The Arsenal Payroll Bar | 54 | 4 |
+| IV | A Murano Glassmaster's Fee | 46 | 3 |
+| V | The Spice Merchant's Strongbox Bar | 61 | 4 |
+| VI | The Doge's Mint Trial Ingot | 86 | 5 |
 
-Commissions IV–XII are sealed in the ledger book, to be entered
-as the sprint proceeds. Three rules wait sealed with them: false
-weights (VII), merchant patience (VIII) and the counterpoise (IX).
+Commissions VII–XII are sealed in the ledger book, to be entered
+as the sprint proceeds. Three rules wait sealed with them, their
+instruments already on show: the touchstone for false weights
+(from IV, wakes VII), the merchant's purse and fee slate for
+patience (from V, wakes VIII), and the dressed, notched
+counterpoise rider (from VI, wakes IX). Clicking one names its
+seal; none of them bites yet.
 
 ![Commission I on the bench](docs/screenshots/commission1.png)
 
@@ -58,8 +65,10 @@ npm run serve         # http://localhost:8999
 ```
 
 The bot harness proves the solver settles each commission at par
-in one assay, the greedy largest-first assayer fails II and III,
-and random subsets balance under 2% of the time.
+in one assay, the greedy largest-first assayer fails every
+commission from II onward (each time stranding a remainder no
+bench weight can fill), random subsets balance at most 3.3% of
+the time, and rank A and B settlements exist on every commission.
 
 ## License
 

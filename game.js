@@ -1,4 +1,4 @@
-// The Assayer's Scales v0.1.0 — 3D assay-office balance puzzle.
+// The Assayer's Scales v0.2.0 — 3D assay-office balance puzzle.
 // Three.js scene + ledger UI over the pure sim in physics.js.
 // One verb: place / take back brass weights on the left pan, then
 // assay against the merchant's ingot. Discrete taps only.
@@ -7,7 +7,7 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import {
   VERSION, COMMISSIONS, SYSTEMS, SYSTEM_WAKES, createState, toggleWeight,
   assay as assaySim, panTotal, parOf, panCapacity, tiltFor, commissionByIndex,
-} from './physics.js?v=0.1.0';
+} from './physics.js?v=0.2.0';
 
 const $ = (id) => document.getElementById(id);
 const params = new URLSearchParams(location.search);
@@ -36,8 +36,8 @@ scene.fog = new THREE.Fog(0x10282b, 16, 30);
 const pmrem = new THREE.PMREMGenerator(renderer);
 scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
 const camera = new THREE.PerspectiveCamera(42, 1, 0.1, 60);
-const CAM_POS = new THREE.Vector3(0, 4.7, 11.4);
-const CAM_LOOK = new THREE.Vector3(0, 2.45, 0);
+const CAM_POS = new THREE.Vector3(-0.95, 4.7, 11.4);
+const CAM_LOOK = new THREE.Vector3(-0.95, 2.45, 0);
 camera.position.copy(CAM_POS);
 camera.lookAt(CAM_LOOK);
 canvas.addEventListener('webglcontextlost', (e) => e.preventDefault());
@@ -253,7 +253,7 @@ scene.add(office);
   const book = new THREE.Group();
   book.add(box(1.25, .09, .92, M.wax, 0, .045, 0));
   const pages = box(1.16, .07, .84, M.parchment, .02, .1, 0); book.add(pages);
-  book.position.set(-3.95, 1.03, .95); book.rotation.y = .38;
+  book.position.set(-4.18, 1.03, .08); book.rotation.y = .38;
   office.add(book);
   office.add(cyl(.13, .16, .2, M.iron, -3.15, 1.13, 1.25));
   office.add(cyl(.09, .09, .04, new THREE.MeshStandardMaterial({ color: 0x14181f, roughness: .2 }), -3.15, 1.24, 1.25));
@@ -287,7 +287,7 @@ const sealProp = new THREE.Group();
 const BENCH_Y = 1.03;
 const balance = new THREE.Group();
 office.add(balance);
-let beamGroup, leftPan, rightPan, counterpoiseMesh, ingotStampMat;
+let beamGroup, leftPan, rightPan, counterpoiseMesh, counterpoiseNotches, ingotStampMat;
 {
   // stepped base + column + finial
   balance.add(cyl(.95, 1.15, .18, M.woodDark, 0, BENCH_Y + .09, -.1, 36));
@@ -312,13 +312,32 @@ let beamGroup, leftPan, rightPan, counterpoiseMesh, ingotStampMat;
   beamGroup.add(needle);
   const needleTip = new THREE.Mesh(new THREE.ConeGeometry(.055, .16, 12), M.wax);
   needleTip.position.set(0, -1.02, .12); needleTip.rotation.x = Math.PI; beamGroup.add(needleTip);
-  // counterpoise rider (sealed until IX — rides at centre)
+  // counterpoise rider (sealed until IX — rides at centre). From
+  // Commission VI it is dressed (burgundy enamel collar) and the
+  // beam carries its −2..+2 scale notches, still inert.
   counterpoiseMesh = new THREE.Group();
   counterpoiseMesh.add(cyl(.13, .16, .3, M.iron, 0, -.05, 0, 20));
   const riderRing = new THREE.Mesh(new THREE.TorusGeometry(.1, .028, 10, 24), M.brassBright);
   riderRing.position.y = .16; counterpoiseMesh.add(riderRing);
+  const riderCollar = cyl(.175, .175, .09, M.wax, 0, -.16, 0, 24);
+  counterpoiseMesh.add(riderCollar);
   counterpoiseMesh.position.set(0, .02, 0);
+  counterpoiseMesh.traverse((o) => { o.userData.seed = 'counterpoise'; });
   beamGroup.add(counterpoiseMesh);
+  counterpoiseNotches = new THREE.Group();
+  for (let step = -2; step <= 2; step++) {
+    const tick = box(.035, step === 0 ? .3 : .2, .035,
+      step === 0 ? M.wax : M.brassBright, step * .42, .14, 0);
+    counterpoiseNotches.add(tick);
+    const label = new THREE.Mesh(new THREE.CircleGeometry(.11, 20),
+      new THREE.MeshStandardMaterial({
+        map: numeralTexture(step > 0 ? '+' + step : String(step), '#f6eed8', '#17393b'),
+        roughness: .6 }));
+    label.position.set(step * .42, .42, .02);
+    counterpoiseNotches.add(label);
+  }
+  counterpoiseNotches.visible = false;
+  beamGroup.add(counterpoiseNotches);
   balance.add(beamGroup);
 
   function buildPan(sideX) {
@@ -390,14 +409,127 @@ let dust, dustPos;
   scene.add(dust);
 }
 
+// ---------- depth seeds (M2: visible, inert, labelled) ----------
+// Touchstone from IV, merchant's purse + fee slate from V, dressed
+// counterpoise + notches from VI. Clicking one names its seal; the
+// systems themselves wake VII/VIII/IX at M4.
+function slateTexture(title, lines) {
+  return canvasTexture(384, 256, (g, w, h) => {
+    g.fillStyle = '#f0e3c5'; g.fillRect(0, 0, w, h);
+    g.strokeStyle = '#8a6a2f'; g.lineWidth = 4; g.strokeRect(10, 10, w - 20, h - 20);
+    g.fillStyle = '#17393b'; g.textAlign = 'center';
+    g.font = 'bold 40px Georgia, serif';
+    g.fillText(title, w / 2, 62);
+    g.strokeStyle = 'rgba(107,83,34,.6)'; g.lineWidth = 1.6;
+    lines.forEach((line, i) => {
+      const y = 112 + i * 44;
+      g.beginPath(); g.moveTo(36, y + 12); g.lineTo(w - 36, y + 12); g.stroke();
+      g.fillStyle = '#5d4a26'; g.font = 'italic 30px Georgia, serif';
+      g.fillText(line, w / 2, y);
+    });
+  });
+}
+const touchstoneProp = new THREE.Group();
+{
+  const slab = box(.78, .14, .52,
+    new THREE.MeshStandardMaterial({ color: 0x1c1f22, roughness: .32, metalness: .15 }),
+    0, .07, 0);
+  touchstoneProp.add(slab);
+  const face = new THREE.Mesh(new THREE.PlaneGeometry(.72, .46),
+    new THREE.MeshStandardMaterial({
+      map: canvasTexture(384, 256, (g, w, h) => {
+        g.fillStyle = '#22262a'; g.fillRect(0, 0, w, h);
+        for (let i = 0; i < 7; i++) { // gold test streaks
+          g.strokeStyle = `rgba(217,174,85,${.95 - i * .11})`; g.lineWidth = 9 - i;
+          g.beginPath(); g.moveTo(48, 52 + i * 17); g.lineTo(w - 48, 40 + i * 17); g.stroke();
+        }
+        g.fillStyle = '#f6eed8'; g.textAlign = 'center';
+        g.font = 'bold 37px Georgia, serif';
+        g.fillText('TOUCHSTONE', w / 2, h - 58);
+        g.font = 'italic 31px Georgia, serif'; g.fillStyle = '#c9a24d';
+        g.fillText('sealed · wakes VII', w / 2, h - 18);
+      }), roughness: .35 }));
+  face.rotation.x = -Math.PI / 2; face.position.y = .145;
+  touchstoneProp.add(face);
+  touchstoneProp.position.set(-4.3, BENCH_Y, 1.02);
+  touchstoneProp.rotation.y = .3;
+  touchstoneProp.traverse((o) => { o.userData.seed = 'touchstone'; });
+  touchstoneProp.visible = false;
+  office.add(touchstoneProp);
+}
+const purseProp = new THREE.Group();
+{
+  const pouch = new THREE.Mesh(new THREE.SphereGeometry(.34, 26, 20), M.velvet);
+  pouch.scale.set(1, .92, 1); pouch.position.y = .3;
+  pouch.castShadow = true; pouch.receiveShadow = true;
+  purseProp.add(pouch);
+  purseProp.add(cyl(.13, .2, .2, M.velvet, 0, .62, 0, 20));
+  const cord = new THREE.Mesh(new THREE.TorusGeometry(.15, .03, 8, 24), M.brassBright);
+  cord.rotation.x = Math.PI / 2; cord.position.y = .55; purseProp.add(cord);
+  for (let i = 0; i < 5; i++)
+    purseProp.add(cyl(.11, .11, .03, M.gold, -.42 + (i % 3) * .2, .03 + Math.floor(i / 3) * .035, .3));
+  purseProp.position.set(4.32, BENCH_Y, -.82);
+  purseProp.traverse((o) => { o.userData.seed = 'purse'; });
+  purseProp.visible = false;
+  office.add(purseProp);
+}
+const feeSlateProp = new THREE.Group();
+{
+  const board = box(.86, .6, .05, M.woodDark, 0, .34, 0);
+  feeSlateProp.add(board);
+  const face = new THREE.Mesh(new THREE.PlaneGeometry(.78, .52),
+    new THREE.MeshStandardMaterial({
+      map: slateTexture('ASSAY FEE', ['miss · +2 ducats', 'sealed · wakes VIII']),
+      roughness: .85 }));
+  face.position.set(0, .34, .032);
+  feeSlateProp.add(face);
+  feeSlateProp.add(box(.7, .06, .3, M.woodDark, 0, .03, .05));
+  feeSlateProp.position.set(4.52, BENCH_Y, 1.18);
+  feeSlateProp.rotation.y = -.42;
+  feeSlateProp.rotation.x = -.1;
+  feeSlateProp.traverse((o) => { o.userData.seed = 'purse'; });
+  feeSlateProp.visible = false;
+  office.add(feeSlateProp);
+}
+function updateSeeds() {
+  touchstoneProp.visible = comm.index >= 4;
+  purseProp.visible = comm.index >= 5;
+  feeSlateProp.visible = comm.index >= 5;
+  counterpoiseNotches.visible = comm.index >= 6;
+}
+const SEED_LINES = {
+  touchstone: 'The touchstone lies ready, its gold streaks bright — but the rule is ' +
+    'sealed until Commission VII. For now every stamped numeral tells the truth.',
+  purse: 'The merchant’s purse and the fee slate wait beside the seal — patience is ' +
+    'sealed until Commission VIII. For now a miss costs an assay and nothing more.',
+  counterpoise: 'The counterpoise rider sits dressed at the centre notch, its scale ' +
+    'marked −2 to +2 — sealed until Commission IX. For now the beam answers to the pans alone.',
+};
+function inspectSeed(name) {
+  if (screen !== 'play' || !SEED_LINES[name]) return;
+  ensureAudio(); sfx.tick();
+  readout(SEED_LINES[name]);
+}
+
 // ---------- bench weights ----------
 const weightsGroup = new THREE.Group();
 scene.add(weightsGroup);
 let weightMeshes = new Map(); // id -> {group, benchPos, anim}
-const PAN_SLOTS = [[0, 0], [-.42, .18], [.42, .18], [-.3, -.34], [.3, -.34], [0, .44]];
+// Pan layouts by count, ordered back -> front: the heaviest placed
+// weights take the back slots, the lightest the front, so no small
+// numeral hides behind a great weight (M1 occlusion watch-item).
+const PAN_LAYOUTS = {
+  1: [[0, 0]],
+  2: [[-.4, -.22], [.4, .18]],
+  3: [[-.45, -.28], [.45, -.28], [0, .38]],
+  4: [[-.46, -.3], [.46, -.3], [-.48, .3], [.48, .3]],
+  5: [[-.56, -.3], [.56, -.3], [0, -.58], [-.4, .36], [.4, .36]],
+  6: [[-.58, -.28], [.58, -.28], [0, -.6], [-.56, .3], [.56, .3], [0, .54]],
+  7: [[-.6, -.26], [.6, -.26], [0, -.62], [-.6, .28], [.6, .28], [-.3, .54], [.3, .54]],
+};
 function buildWeightMesh(w) {
   const g = new THREE.Group();
-  const r = .21 + w.value * .009, h = .3 + w.value * .014;
+  const r = .20 + Math.min(w.value, 34) * .0062, h = .28 + Math.min(w.value, 34) * .011;
   const body = cyl(r * .82, r, h, M.brass, 0, h / 2, 0, 30); g.add(body);
   g.add(cyl(r * .88, r * .88, .05, M.brassBright, 0, h + .02, 0, 30));
   const face = new THREE.Mesh(new THREE.CircleGeometry(r * .8, 30),
@@ -419,7 +551,7 @@ function layoutWeights(comm) {
   const n = comm.weights.length;
   comm.weights.forEach((w, i) => {
     const mesh = buildWeightMesh(w);
-    const x = n === 1 ? 0 : -3.55 + (7.1 * i) / (n - 1);
+    const x = n === 1 ? 0 : -3.8 + (7.6 * i) / (n - 1);
     const benchPos = new THREE.Vector3(x, BENCH_Y, 1.42);
     mesh.position.copy(benchPos);
     weightsGroup.add(mesh);
@@ -506,10 +638,13 @@ function updateHud() {
   $('weights-note').textContent =
     `weights ${state.placed.length} · par ${parOf(comm)} · pan holds ${panCapacity(comm)}`;
   $('hint').textContent = comm.hint;
-  $('rule-chips').innerHTML = Object.keys(SYSTEMS).map((k) => {
-    const label = { falseWeights: 'false weights', patience: 'merchant patience', counterpoise: 'the counterpoise' }[k];
-    return `<span class="chip"><b>?</b> ${label} · wakes ${SYSTEM_WAKES[k]}</span>`;
-  }).join('');
+  const seedLabel = {
+    falseWeights: comm.index >= 4 ? 'touchstone' : 'false weights',
+    patience: comm.index >= 5 ? 'purse & fee slate' : 'patience',
+    counterpoise: comm.index >= 6 ? 'rider −2…+2' : 'counterpoise',
+  };
+  $('rule-chips').innerHTML = Object.keys(SYSTEMS).map((k) =>
+    `<span class="chip"><b>?</b> ${seedLabel[k]} · wakes ${SYSTEM_WAKES[k]}</span>`).join('');
 }
 function buildMenu() {
   const list = $('commission-list');
@@ -550,6 +685,7 @@ function startCommission(index) {
   restartArmed = false;
   clearTimeout(endTimer);
   layoutWeights(comm);
+  updateSeeds();
   ingotStampMat.map = numeralTexture(String(comm.target), '#5d4210', '#e3b34e');
   ingotStampMat.needsUpdate = true;
   screen = 'play';
@@ -560,20 +696,22 @@ function startCommission(index) {
   readout(`The merchant lays his ingot on the right pan — stamp ${comm.target}. ` +
     `Lay your weights on the left, assayer; you have ${state.assaysLeft} assays.`);
 }
-function panSlotWorld(slot) {
+function panSlotWorld(id) {
   const p = new THREE.Vector3();
   leftPan.getWorldPosition(p);
-  const [sx, sz] = PAN_SLOTS[slot % PAN_SLOTS.length];
-  return new THREE.Vector3(p.x + sx, p.y + leftPan.userData.dishY + .12, p.z + sz);
+  const placed = [...state.placed].sort((a, b) =>
+    comm.weights.find((w) => w.id === b).value -
+    comm.weights.find((w) => w.id === a).value);
+  const layout = PAN_LAYOUTS[Math.min(placed.length, 7)] || PAN_LAYOUTS[7];
+  const [sx, sz] = layout[Math.max(0, placed.indexOf(id)) % layout.length];
+  const lift = .1 + (sx * sx + sz * sz) * .22; // dish curve
+  return new THREE.Vector3(p.x + sx, p.y + leftPan.userData.dishY + lift, p.z + sz);
 }
 function animateWeight(id, toPan) {
   const rec = weightMeshes.get(id);
   if (!rec) return;
   if (settings.reducedMotion) { rec.anim = null; return; }
-  rec.anim = {
-    t: 0, dur: .55, from: rec.mesh.position.clone(),
-    toPan, slot: state.placed.indexOf(id),
-  };
+  rec.anim = { t: 0, dur: .55, from: rec.mesh.position.clone(), toPan, id };
 }
 function doToggle(id) {
   if (screen !== 'play') return;
@@ -672,7 +810,8 @@ function pickAt(clientX, clientY) {
   pointer.x = (clientX / innerWidth) * 2 - 1;
   pointer.y = -(clientY / innerHeight) * 2 + 1;
   raycaster.setFromCamera(pointer, camera);
-  const hits = raycaster.intersectObjects([weightsGroup, sealProp], true);
+  const hits = raycaster.intersectObjects(
+    [weightsGroup, sealProp, touchstoneProp, purseProp, feeSlateProp, counterpoiseMesh], true);
   return hits.length ? hits[0].object.userData : null;
 }
 canvas.addEventListener('pointerdown', (e) => {
@@ -680,6 +819,7 @@ canvas.addEventListener('pointerdown', (e) => {
   const hit = pickAt(e.clientX, e.clientY);
   if (!hit) return;
   if (hit.seal) { doAssay(); return; }
+  if (hit.seed) { inspectSeed(hit.seed); return; }
   if (hit.weightId) {
     cursor = comm.weights.findIndex((w) => w.id === hit.weightId);
     doToggle(hit.weightId);
@@ -755,8 +895,8 @@ function resize() {
   // pans and the whole bench row stay in frame.
   if (camera.aspect < 1.1) {
     camera.fov = 58;
-    camera.position.set(0, 6.4, 17.5);
-    camera.lookAt(0, 2.6, 0);
+    camera.position.set(0, 7.0, 19.8);
+    camera.lookAt(0, 2.9, 0);
   } else {
     camera.fov = 42;
     camera.position.copy(CAM_POS);
@@ -772,7 +912,7 @@ updateHud();
 const deepLevel = Number(params.get('level'));
 if (deepLevel && commissionByIndex(deepLevel)) startCommission(deepLevel);
 else showMenu();
-void UNLOCK; // all shipped commissions are open; IV–XII are sealed until built
+void UNLOCK; // all shipped commissions are open; VII–XII are sealed until built
 
 let last = performance.now();
 function frame(now) {
@@ -804,13 +944,16 @@ function frame(now) {
       rec.anim.t += Math.min(.25, rawDt) / rec.anim.dur;
       const k = Math.min(1, rec.anim.t);
       const ease = 1 - Math.pow(1 - k, 3);
-      const dest = rec.anim.toPan ? panSlotWorld(rec.anim.slot) : rec.benchPos;
+      const dest = rec.anim.toPan ? panSlotWorld(rec.anim.id) : rec.benchPos;
       rec.mesh.position.lerpVectors(rec.anim.from, dest, ease);
       rec.mesh.position.y += Math.sin(k * Math.PI) * .85;
       rec.mesh.rotation.y = ease * .6;
       if (k >= 1) { rec.anim = null; rec.mesh.rotation.y = 0; }
     } else if (placedAt >= 0) {
-      rec.mesh.position.copy(panSlotWorld(placedAt));
+      // glide to the size-ordered slot (re-sorts as weights come/go)
+      const dest = panSlotWorld(id);
+      if (settings.reducedMotion) rec.mesh.position.copy(dest);
+      else rec.mesh.position.lerp(dest, 1 - Math.exp(-9 * dt));
     } else {
       const isCursor = screen === 'play' && comm.weights[cursor].id === id;
       const lift = isCursor && !settings.reducedMotion ? .07 + Math.sin(t * 3.2) * .025 : 0;
@@ -848,6 +991,7 @@ window.__game = {
   start: (n) => startCommission(n),
   toggle: (id) => doToggle(id),
   assay: () => doAssay(),
+  inspectSeed: (name) => inspectSeed(name),
   state: () => ({
     screen,
     commission: comm.index,
@@ -866,5 +1010,10 @@ window.__game = {
     cursor,
     cursorValue: comm.weights[cursor].value,
     animating: [...weightMeshes.values()].some((r) => r.anim),
+    seeds: {
+      touchstone: touchstoneProp.visible,
+      purse: purseProp.visible && feeSlateProp.visible,
+      counterpoiseNotches: counterpoiseNotches.visible,
+    },
   }),
 };
