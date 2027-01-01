@@ -1,4 +1,4 @@
-// The Assayer's Scales v0.2.0 — pure simulation.
+// The Assayer's Scales v0.2.1 — pure simulation.
 // No DOM, no rendering, no randomness: the commissions, the
 // balance arithmetic, ranks and the exact subset solver live here
 // so the smoke and bot harnesses can certify every commission
@@ -16,7 +16,7 @@
 // most par+2). There is no oracle: the beam tilt and the left-pan
 // total show the state of the scales, never which weights to pick.
 
-export const VERSION = '0.2.0';
+export const VERSION = '0.2.1';
 
 // Depth systems, sealed at M1 (binding rules in the sprint
 // GOAL.md): false weights wake commission VII, merchant patience

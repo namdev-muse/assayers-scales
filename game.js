@@ -1,4 +1,4 @@
-// The Assayer's Scales v0.2.0 — 3D assay-office balance puzzle.
+// The Assayer's Scales v0.2.1 — 3D assay-office balance puzzle.
 // Three.js scene + ledger UI over the pure sim in physics.js.
 // One verb: place / take back brass weights on the left pan, then
 // assay against the merchant's ingot. Discrete taps only.
@@ -7,7 +7,7 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import {
   VERSION, COMMISSIONS, SYSTEMS, SYSTEM_WAKES, createState, toggleWeight,
   assay as assaySim, panTotal, parOf, panCapacity, tiltFor, commissionByIndex,
-} from './physics.js?v=0.2.0';
+} from './physics.js?v=0.2.1';
 
 const $ = (id) => document.getElementById(id);
 const params = new URLSearchParams(location.search);
@@ -333,7 +333,7 @@ let beamGroup, leftPan, rightPan, counterpoiseMesh, counterpoiseNotches, ingotSt
       new THREE.MeshStandardMaterial({
         map: numeralTexture(step > 0 ? '+' + step : String(step), '#f6eed8', '#17393b'),
         roughness: .6 }));
-    label.position.set(step * .42, .42, .02);
+    label.position.set(step * .42, .46, step === 0 ? .24 : .02);
     counterpoiseNotches.add(label);
   }
   counterpoiseNotches.visible = false;
@@ -431,11 +431,11 @@ function slateTexture(title, lines) {
 }
 const touchstoneProp = new THREE.Group();
 {
-  const slab = box(.78, .14, .52,
+  const slab = box(.92, .14, .6,
     new THREE.MeshStandardMaterial({ color: 0x1c1f22, roughness: .32, metalness: .15 }),
     0, .07, 0);
   touchstoneProp.add(slab);
-  const face = new THREE.Mesh(new THREE.PlaneGeometry(.72, .46),
+  const face = new THREE.Mesh(new THREE.PlaneGeometry(.86, .54),
     new THREE.MeshStandardMaterial({
       map: canvasTexture(384, 256, (g, w, h) => {
         g.fillStyle = '#22262a'; g.fillRect(0, 0, w, h);
@@ -451,6 +451,10 @@ const touchstoneProp = new THREE.Group();
       }), roughness: .35 }));
   face.rotation.x = -Math.PI / 2; face.position.y = .145;
   touchstoneProp.add(face);
+  const hitPad = new THREE.Mesh(new THREE.BoxGeometry(1.25, .55, .95),
+    new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false }));
+  hitPad.position.y = .26;
+  touchstoneProp.add(hitPad);
   touchstoneProp.position.set(-4.3, BENCH_Y, 1.02);
   touchstoneProp.rotation.y = .3;
   touchstoneProp.traverse((o) => { o.userData.seed = 'touchstone'; });
@@ -484,7 +488,7 @@ const feeSlateProp = new THREE.Group();
   face.position.set(0, .34, .032);
   feeSlateProp.add(face);
   feeSlateProp.add(box(.7, .06, .3, M.woodDark, 0, .03, .05));
-  feeSlateProp.position.set(4.52, BENCH_Y, 1.18);
+  feeSlateProp.position.set(4.58, BENCH_Y, 1.48);
   feeSlateProp.rotation.y = -.42;
   feeSlateProp.rotation.x = -.1;
   feeSlateProp.traverse((o) => { o.userData.seed = 'purse'; });
@@ -523,7 +527,7 @@ const PAN_LAYOUTS = {
   2: [[-.4, -.22], [.4, .18]],
   3: [[-.45, -.28], [.45, -.28], [0, .38]],
   4: [[-.46, -.3], [.46, -.3], [-.48, .3], [.48, .3]],
-  5: [[-.56, -.3], [.56, -.3], [0, -.58], [-.4, .36], [.4, .36]],
+  5: [[-.58, -.3], [.58, -.3], [0, -.6], [-.29, .38], [.29, .38]],
   6: [[-.58, -.28], [.58, -.28], [0, -.6], [-.56, .3], [.56, .3], [0, .54]],
   7: [[-.6, -.26], [.6, -.26], [0, -.62], [-.6, .28], [.6, .28], [-.3, .54], [.3, .54]],
 };
@@ -704,7 +708,7 @@ function panSlotWorld(id) {
     comm.weights.find((w) => w.id === a).value);
   const layout = PAN_LAYOUTS[Math.min(placed.length, 7)] || PAN_LAYOUTS[7];
   const [sx, sz] = layout[Math.max(0, placed.indexOf(id)) % layout.length];
-  const lift = .1 + (sx * sx + sz * sz) * .22; // dish curve
+  const lift = .1 + (sx * sx + sz * sz) * .22 + Math.max(0, -sz) * .38 + Math.max(0, sz) * .16; // dish curve + back-row rise
   return new THREE.Vector3(p.x + sx, p.y + leftPan.userData.dishY + lift, p.z + sz);
 }
 function animateWeight(id, toPan) {
@@ -940,6 +944,10 @@ function frame(now) {
   // weights: follow pan slots, animate bench <-> pan with an arc
   for (const [id, rec] of weightMeshes) {
     const placedAt = state.placed.indexOf(id);
+    const targetScale = placedAt >= 0 ? .84 : 1;
+    const curScale = rec.mesh.scale.x;
+    rec.mesh.scale.setScalar(settings.reducedMotion ? targetScale
+      : curScale + (targetScale - curScale) * (1 - Math.exp(-8 * dt)));
     if (rec.anim) {
       rec.anim.t += Math.min(.25, rawDt) / rec.anim.dur;
       const k = Math.min(1, rec.anim.t);

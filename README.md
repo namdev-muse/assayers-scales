@@ -30,7 +30,7 @@ assays run out.
 - **Shift+R twice** begins the commission anew, **M** toggles
   sound, **Esc** returns to the commission book.
 
-## Commissions (v0.2.0)
+## Commissions (v0.2.1)
 
 | # | Commission | Stamp | Par |
 |---|------------|-------|-----|
