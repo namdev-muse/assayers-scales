@@ -1,4 +1,4 @@
-// The Assayer's Scales v0.1.0 — headless render check.
+// The Assayer's Scales v0.2.0 — headless render check.
 // Serves the game locally, drives it through the public keyboard
 // input and the __game hook, and captures menu / commission / mid /
 // settled / portrait / wide screenshots for the eye-check.
@@ -30,18 +30,18 @@ let failed = 0;
   await goto();
   let st = await page.evaluate(() => window.__game.state());
   check('menu over live assay office', st.screen === 'menu', st.screen);
-  check('version hook 0.1.0', await page.evaluate(() => window.__game.version) === '0.1.0');
+  check('version hook 0.2.0', await page.evaluate(() => window.__game.version) === '0.2.0');
   check('ledger lists 12 commissions',
     await page.evaluate(() => document.querySelectorAll('.commission-entry').length) === 12);
-  check('9 sealed entries at M1', await page.evaluate(() =>
-    document.querySelectorAll('.commission-entry.sealed').length) === 9);
+  check('6 sealed entries at M2', await page.evaluate(() =>
+    document.querySelectorAll('.commission-entry.sealed').length) === 6);
   check('settings wired', await page.evaluate(() =>
     !!document.getElementById('set-mute') && !!document.getElementById('set-motion') &&
     !!document.getElementById('set-volume')));
   await page.waitForTimeout(900);
   await shot(path.join(SHOTS, 'menu.png'));
 
-  // Commission I by keyboard: weights 2,3,5,11,12,13,14; solver
+  // Commission I by keyboard: weights 2,4,5,11,12,13,14; solver
   // line 11+13+14 = 38 (indices 3,5,6), par 3.
   await page.evaluate(() => window.__game.start(1));
   await page.waitForTimeout(500);
@@ -123,6 +123,49 @@ let failed = 0;
   check('greedy line on III too light by 1', await page.evaluate(() =>
     /too light by 1/.test(document.getElementById('readout').textContent)));
 
+  // Commission VI (hardest at M2, par 5, 11 bench weights) + seeds.
+  await page.evaluate(() => window.__game.start(6));
+  await page.waitForTimeout(600);
+  st = await page.evaluate(() => window.__game.state());
+  check('commission VI target 86 par 5',
+    st.roman === 'VI' && st.target === 86 && st.par === 5, JSON.stringify(st));
+  check('all three depth seeds on show at VI',
+    st.seeds.touchstone && st.seeds.purse && st.seeds.counterpoiseNotches,
+    JSON.stringify(st.seeds));
+  await page.evaluate(() => window.__game.inspectSeed('touchstone'));
+  check('touchstone seed is inert-labelled', await page.evaluate(() =>
+    /sealed until Commission VII/.test(document.getElementById('readout').textContent)));
+  await shot(path.join(SHOTS, 'commission6.png'));
+  // Greedy line on VI (26+23+19+17=85, indices 10,9,8,7) misses by 1.
+  for (const i of [10, 9, 8, 7]) await placeIndex(page, i);
+  await page.keyboard.press('Enter');
+  await page.waitForTimeout(400);
+  check('greedy line on VI too light by 1', await page.evaluate(() =>
+    /too light by 1/.test(document.getElementById('readout').textContent)));
+  await shot(path.join(SHOTS, 'commission6-greedy.png'));
+  // Solver line (26+23+15+14+8, indices 10,9,6,5,3) settles rank S:
+  // take back 19 and 17, lay 15, 14, 8.
+  for (const i of [8, 7, 6, 5, 3]) await placeIndex(page, i);
+  st = await page.evaluate(() => window.__game.state());
+  check('solver weights on pan total 86, five weights',
+    st.total === 86 && st.weightsUsed === 5, JSON.stringify(st));
+  await shot(path.join(SHOTS, 'commission6-pan.png'));
+  await page.keyboard.press('Enter');
+  await page.waitForTimeout(1700);
+  st = await page.evaluate(() => window.__game.state());
+  check('commission VI settled at par, rank S',
+    st.status === 'settled' && st.rank === 'S', JSON.stringify(st));
+
+  // Commission IV: touchstone seed only (purse/notches not yet).
+  await page.evaluate(() => window.__game.start(4));
+  await page.waitForTimeout(500);
+  st = await page.evaluate(() => window.__game.state());
+  check('commission IV target 46 par 3, touchstone seed only',
+    st.roman === 'IV' && st.target === 46 && st.par === 3 &&
+    st.seeds.touchstone && !st.seeds.purse && !st.seeds.counterpoiseNotches,
+    JSON.stringify(st));
+  await shot(path.join(SHOTS, 'commission4.png'));
+
   check('no console errors (1600x900)', errors.length === 0, errors.join(' | '));
   await close();
 }
@@ -133,9 +176,16 @@ let failed = 0;
   await shot(path.join(SHOTS, 'menu-1280.png'));
   await goto('?level=2');
   await page.waitForTimeout(600);
-  const st = await page.evaluate(() => window.__game.state());
+  let st = await page.evaluate(() => window.__game.state());
   check('deep link ?level=2 opens commission II', st.roman === 'II' && st.screen === 'play');
   await shot(path.join(SHOTS, 'commission2-1280.png'));
+  // 1280 HUD / left-pan overlap watch-item: hardest bench at 1280.
+  await goto('?level=6');
+  await page.waitForTimeout(600);
+  st = await page.evaluate(() => window.__game.state());
+  check('deep link ?level=6 opens commission VI at 1280',
+    st.roman === 'VI' && st.screen === 'play');
+  await shot(path.join(SHOTS, 'commission6-1280.png'));
   check('no console errors (1280x720)', errors.length === 0, errors.join(' | '));
   await close();
 }
@@ -152,7 +202,7 @@ let failed = 0;
   await goto();
   await page.waitForTimeout(600);
   await shot(path.join(SHOTS, 'portrait-menu.png'));
-  await page.evaluate(() => window.__game.start(3));
+  await page.evaluate(() => window.__game.start(6));
   await page.waitForTimeout(600);
   await shot(path.join(SHOTS, 'portrait.png'));
   check('no console errors (portrait)', errors.length === 0, errors.join(' | '));

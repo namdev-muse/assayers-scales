@@ -1,4 +1,4 @@
-// The Assayer's Scales v0.1.0 — smoke tests for the pure sim.
+// The Assayer's Scales v0.2.0 — smoke tests for the pure sim.
 import {
   VERSION, SYSTEMS, SYSTEM_WAKES, systemsFor, COMMISSIONS, commissionByIndex,
   createState, toggleWeight, assay, panTotal, solve, parOf, panCapacity,
@@ -13,10 +13,9 @@ function check(name, cond, extra) {
   else { failed++; console.error('  FAIL ' + name + (extra !== undefined ? ' — ' + extra : '')); }
 }
 
-check('version 0.1.0', VERSION === '0.1.0', VERSION);
-check('three commissions shipped', COMMISSIONS.length === 3);
-check('romans I II III', COMMISSIONS.map((c) => c.roman).join('') === 'IIIIII'.slice(0, 6) &&
-  COMMISSIONS[0].roman === 'I' && COMMISSIONS[1].roman === 'II' && COMMISSIONS[2].roman === 'III');
+check('version 0.2.0', VERSION === '0.2.0', VERSION);
+check('six commissions shipped', COMMISSIONS.length === 6);
+check('romans I..VI', COMMISSIONS.map((c) => c.roman).join(',') === 'I,II,III,IV,V,VI');
 check('systems sealed at M1',
   SYSTEMS.falseWeights === false && SYSTEMS.patience === false && SYSTEMS.counterpoise === false);
 check('systemsFor sealed everywhere at M1',
@@ -53,6 +52,9 @@ const expected = [
   { target: 38, par: 3, greedyExact: true },
   { target: 40, par: 3, greedyExact: false },
   { target: 54, par: 4, greedyExact: false },
+  { target: 46, par: 3, greedyExact: false },
+  { target: 61, par: 4, greedyExact: false },
+  { target: 86, par: 5, greedyExact: false },
 ];
 COMMISSIONS.forEach((comm, i) => {
   const e = expected[i];
@@ -73,7 +75,21 @@ COMMISSIONS.forEach((comm, i) => {
   check(`commission ${comm.roman} greedy ${e.greedyExact ? 'settles (teaching)' : 'fails (trap)'}`,
     g.exact === e.greedyExact, JSON.stringify(g));
 });
-check('commissionByIndex misses cleanly', commissionByIndex(4) === null);
+check('commissionByIndex misses cleanly', commissionByIndex(7) === null);
+// A/B settlements must exist on every commission (rank reachable,
+// not just par): brute-force exact subsets by size.
+for (const comm of COMMISSIONS) {
+  const sizes = new Set();
+  const ws = comm.weights;
+  for (let mask = 0; mask < (1 << ws.length); mask++) {
+    let sum = 0, n = 0;
+    for (let i = 0; i < ws.length; i++) if (mask & (1 << i)) { sum += ws[i].value; n++; }
+    if (sum === comm.target) sizes.add(n);
+  }
+  const par = parOf(comm);
+  check(`commission ${comm.roman} A/B settlements reachable`,
+    sizes.has(par + 1) && sizes.has(par + 2), [...sizes].join(','));
+}
 
 // --- ranks ---
 check('rank S at par, A par+1, B par+2',
@@ -119,12 +135,12 @@ check('tilt sign and saturation',
   check('too light by exact amount, assay spent',
     r.ok && r.verdict === 'too-light' && r.amount === 36 && r.diff === -36 &&
     st.assaysLeft === 2 && st.status === 'weighing', JSON.stringify(r));
-  // load the pan heavy: 2+3+5+11+12 = 33... add swap to exceed: remove small, place big
-  for (const id of ['w1', 'w2', 'w3', 'w4']) toggleWeight(comm, st, id); // 33 total, pan full (5)
-  toggleWeight(comm, st, 'w0'); toggleWeight(comm, st, 'w6'); // 33-2+14 = 45
+  // load the pan heavy: 2+4+5+11+12 = 34... swap to exceed: remove small, place big
+  for (const id of ['w1', 'w2', 'w3', 'w4']) toggleWeight(comm, st, id); // 34 total, pan full (5)
+  toggleWeight(comm, st, 'w0'); toggleWeight(comm, st, 'w6'); // 34-2+14 = 46
   r = assay(comm, st);
   check('too heavy by exact amount',
-    r.ok && r.verdict === 'too-heavy' && r.amount === 7 && st.assaysLeft === 1, JSON.stringify(r));
+    r.ok && r.verdict === 'too-heavy' && r.amount === 8 && st.assaysLeft === 1, JSON.stringify(r));
   r = assay(comm, st);
   check('last assay miss withdraws the commission',
     r.ok && st.status === 'withdrawn' && st.assaysLeft === 0);

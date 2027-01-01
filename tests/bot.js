@@ -1,7 +1,7 @@
-// The Assayer's Scales v0.1.0 — bot certification.
+// The Assayer's Scales v0.2.0 — bot certification.
 // Per commission: the exact solver settles at par in one assay;
 // the greedy largest-first assayer (one strategy, never reconsiders)
-// fails II and III; 2000 seeded random subsets almost never balance;
+// fails II onward; 2000 seeded random subsets almost never balance;
 // assaying an empty pan forever never settles.
 import {
   COMMISSIONS, createState, toggleWeight, assay, solve, parOf, greedy,
