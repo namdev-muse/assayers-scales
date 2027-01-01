@@ -1,4 +1,4 @@
-/* The Assayer's Scales v0.2.1 — assay-office ledger UI.
+/* The Assayer's Scales v0.4.0 — assay-office ledger UI.
    Deep teal, ivory parchment, brass, burgundy wax. Custom kit:
    ruled ledger entries, double-ruled parchment, wax-seal rank. */
 * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -198,3 +198,4 @@ body {
   .ledger-btn { font-size: 13.5px; padding: .45em .7em; }
   #ledger-book { padding: 22px 20px 18px; }
 }
+.chip.live { border-style: solid; border-color: rgba(125,34,51,.65); color: #4a2a1c; background: rgba(246,238,216,.75); }

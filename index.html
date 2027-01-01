@@ -6,7 +6,7 @@
 <title>The Assayer's Scales</title>
 <meta name="description" content="A 3D Venetian assay-office puzzle. Lay brass weights on the great balance, match the merchant's ingot exactly, and seal the commission before your assays run out.">
 <link rel="icon" href="favicon.svg">
-<link rel="stylesheet" href="style.css?v=0.3.0">
+<link rel="stylesheet" href="style.css?v=0.4.0">
 <script type="importmap">
 { "imports": {
   "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
@@ -31,6 +31,7 @@
     <div id="scale-row" aria-label="Scale state">
       <span id="pan-note">left pan <b id="pan-total">0</b></span>
       <span id="target-note">ingot stamp <b id="target-total">38</b></span>
+      <span id="rider-note" class="hidden">rider <b id="rider-step">0</b></span>
       <span id="weights-note">weights 0 · par 3</span>
     </div>
     <p id="hint"></p>
@@ -42,6 +43,9 @@
 
   <nav id="controls" aria-label="Assayer controls">
     <button id="assay-btn" class="ledger-btn primary" title="Assay the pan against the ingot (Enter)"><span>Assay &amp; seal</span><kbd>↵</kbd></button>
+    <button id="touchstone-btn" class="ledger-btn hidden" title="Test the cursor weight on the touchstone — costs one attempt (T)"><span>Touchstone</span><kbd>T</kbd></button>
+    <button id="rider-minus-btn" class="ledger-btn hidden" title="Slide the counterpoise rider one notch toward the ingot"><span>Rider −</span><kbd>Q</kbd></button>
+    <button id="rider-plus-btn" class="ledger-btn hidden" title="Slide the counterpoise rider one notch toward the left pan"><span>Rider +</span><kbd>E</kbd></button>
     <button id="restart-btn" class="ledger-btn" title="Clear the pan and begin the commission anew (Shift+R twice)"><span>Anew</span><kbd>⇧R</kbd></button>
     <button id="mute-btn" class="ledger-btn" title="Sound (M)"><span>Sound</span><kbd>M</kbd></button>
     <button id="menu-btn" class="ledger-btn" title="Commission book (Esc)"><span>Ledger</span><kbd>Esc</kbd></button>
@@ -90,11 +94,12 @@
       <label>Volume <input id="set-volume" type="range" min="0" max="100" value="70"></label>
     </div>
     <p id="menu-keys">Click a weight to place or take it back · ← → move the bench
-    cursor · Space places / removes · Enter assays · Shift+R twice begins anew ·
-    M sound · Esc ledger</p>
+    cursor · Space places / removes · Enter assays · T tests the cursor weight
+    on the touchstone · C takes hold of the rider, ← → slide it · Shift+R twice
+    begins anew · M sound · Esc ledger</p>
   </section>
 </div>
 
-<script type="module" src="game.js?v=0.3.0"></script>
+<script type="module" src="game.js?v=0.4.0"></script>
 </body>
 </html>

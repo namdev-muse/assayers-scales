@@ -30,7 +30,27 @@ assays run out.
 - **Shift+R twice** begins the commission anew, **M** toggles
   sound, **Esc** returns to the commission book.
 
-## Commissions (v0.3.0)
+### The three rules (from Commission VII)
+
+- **False weights (VII, then X–XII):** some bench weights weigh
+  one less than their stamp — the ledger tells you how many lie
+  on the bench, never which. Press **T** (or click the
+  touchstone) to test the cursor weight: the verdict ring marks
+  it burgundy for false, teal for true, and the test costs one
+  attempt. Or deduce: a stamped-exact pan that assays light by
+  1 carries exactly one false weight.
+- **Merchant patience (VIII, then X–XII):** every miss raises
+  the assay fee by 2 ducats against the purse, a third miss
+  sends the merchant away with his ingot even if attempts
+  remain, and an exact balance on your very first attempt earns
+  a 5-ducat tip. Patience commissions carry four attempts.
+- **The counterpoise (IX, then X–XII):** press **C** to take
+  hold of the rider on the beam, then **←** / **→** slide it
+  −2 to +2 notches (or **Q** / **E**, or the Rider buttons). A
+  positive notch counts toward the left pan, so the rider can
+  cover a false weight's missing one — or strand another line.
+
+## Commissions (v0.4.0)
 
 | # | Commission | Stamp | Par |
 |---|------------|-------|-----|
@@ -47,12 +67,13 @@ assays run out.
 | XI | The Moneychanger's Sealed Bar | 103 | 5 |
 | XII | The Doge's Coronation Ingot | 128 | 5 |
 
-The full book of twelve is entered. Three rules still wait sealed
-in the ledger, their instruments already on show: the touchstone
-for false weights (from IV), the merchant's purse and fee slate
-for patience (from V), and the dressed, notched counterpoise
-rider (from VI). Clicking one names its seal; none of them bites
-yet — the benches of VII–XII are laid in anticipation of them.
+The full book of twelve is entered, and the three rules are
+awake: false weights taught at VII, patience at VIII, the
+counterpoise at IX, all three combined on X–XII. The benches of
+VII–XII are re-laid under the binding rules and re-certified —
+every par line uses the awake systems, locking the rider raises
+par by a weight, and the stamps-trusting line misses by its
+false count (the bot harness proves each ablation).
 
 ![Commission I on the bench](docs/screenshots/commission1.png)
 
@@ -71,9 +92,9 @@ npm run serve         # http://localhost:8999
 
 The bot harness proves the solver settles each commission at par
 in one assay, the greedy largest-first assayer fails every
-commission from II onward (each time stranding a remainder no
-bench weight can fill), random subsets balance at most 3.3% of
-the time, and rank A and B settlements exist on every commission.
+commission from II onward, random subsets balance at most 3.3%
+of the time, rank A and B settlements exist on every commission,
+and each depth system is load-bearing by ablation (see above).
 
 ## License
 

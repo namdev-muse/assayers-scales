@@ -1,13 +1,14 @@
-// The Assayer's Scales v0.3.0 — 3D assay-office balance puzzle.
+// The Assayer's Scales v0.4.0 — 3D assay-office balance puzzle.
 // Three.js scene + ledger UI over the pure sim in physics.js.
 // One verb: place / take back brass weights on the left pan, then
 // assay against the merchant's ingot. Discrete taps only.
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import {
-  VERSION, COMMISSIONS, SYSTEMS, SYSTEM_WAKES, createState, toggleWeight,
-  assay as assaySim, panTotal, parOf, panCapacity, tiltFor, commissionByIndex,
-} from './physics.js?v=0.3.0';
+  VERSION, COMMISSIONS, SYSTEM_WAKES, systemsFor, createState, toggleWeight,
+  assay as assaySim, panTotal, effectivePanTotal, parOf, panCapacity, tiltFor,
+  commissionByIndex, useTouchstone, slideCounterpoise,
+} from './physics.js?v=0.4.0';
 
 const $ = (id) => document.getElementById(id);
 const params = new URLSearchParams(location.search);
@@ -430,14 +431,13 @@ function slateTexture(title, lines) {
   });
 }
 const touchstoneProp = new THREE.Group();
+let touchstoneFaceMat, feeSlateFaceMat;
 {
   const slab = box(.92, .14, .6,
     new THREE.MeshStandardMaterial({ color: 0x1c1f22, roughness: .32, metalness: .15 }),
     0, .07, 0);
   touchstoneProp.add(slab);
-  const face = new THREE.Mesh(new THREE.PlaneGeometry(.86, .54),
-    new THREE.MeshStandardMaterial({
-      map: canvasTexture(384, 256, (g, w, h) => {
+  const touchstoneFace = (sub) => canvasTexture(384, 256, (g, w, h) => {
         g.fillStyle = '#22262a'; g.fillRect(0, 0, w, h);
         for (let i = 0; i < 7; i++) { // gold test streaks
           g.strokeStyle = `rgba(217,174,85,${.95 - i * .11})`; g.lineWidth = 9 - i;
@@ -447,8 +447,15 @@ const touchstoneProp = new THREE.Group();
         g.font = 'bold 37px Georgia, serif';
         g.fillText('TOUCHSTONE', w / 2, h - 58);
         g.font = 'italic 31px Georgia, serif'; g.fillStyle = '#c9a24d';
-        g.fillText('sealed · wakes VII', w / 2, h - 18);
-      }), roughness: .35 }));
+        g.fillText(sub, w / 2, h - 18);
+      });
+  touchstoneFaceMat = new THREE.MeshStandardMaterial({
+    map: touchstoneFace('sealed · wakes VII'), roughness: .35 });
+  touchstoneFaceMat.userData = {
+    sealed: touchstoneFaceMat.map,
+    awake: touchstoneFace('test a weight · T'),
+  };
+  const face = new THREE.Mesh(new THREE.PlaneGeometry(.86, .54), touchstoneFaceMat);
   face.rotation.x = -Math.PI / 2; face.position.y = .145;
   touchstoneProp.add(face);
   const hitPad = new THREE.Mesh(new THREE.BoxGeometry(1.25, .55, .95),
@@ -481,10 +488,14 @@ const feeSlateProp = new THREE.Group();
 {
   const board = box(.86, .6, .05, M.woodDark, 0, .34, 0);
   feeSlateProp.add(board);
-  const face = new THREE.Mesh(new THREE.PlaneGeometry(.78, .52),
-    new THREE.MeshStandardMaterial({
-      map: slateTexture('ASSAY FEE', ['miss · +2 ducats', 'sealed · wakes VIII']),
-      roughness: .85 }));
+  feeSlateFaceMat = new THREE.MeshStandardMaterial({
+    map: slateTexture('ASSAY FEE', ['miss · +2 ducats', 'sealed · wakes VIII']),
+    roughness: .85 });
+  feeSlateFaceMat.userData = {
+    sealed: feeSlateFaceMat.map,
+    awake: slateTexture('ASSAY FEE', ['miss · +2 ducats', 'third miss · he leaves']),
+  };
+  const face = new THREE.Mesh(new THREE.PlaneGeometry(.78, .52), feeSlateFaceMat);
   face.position.set(0, .34, .032);
   feeSlateProp.add(face);
   feeSlateProp.add(box(.7, .06, .3, M.woodDark, 0, .03, .05));
@@ -496,10 +507,20 @@ const feeSlateProp = new THREE.Group();
   office.add(feeSlateProp);
 }
 function updateSeeds() {
+  const sys = systemsFor(comm.index);
   touchstoneProp.visible = comm.index >= 4;
   purseProp.visible = comm.index >= 5;
   feeSlateProp.visible = comm.index >= 5;
   counterpoiseNotches.visible = comm.index >= 6;
+  // The instruments' faces tell the truth about their rule:
+  // sealed wording before the wake commission, working wording
+  // wherever the system is awake on this bench.
+  touchstoneFaceMat.map = sys.falseWeights
+    ? touchstoneFaceMat.userData.awake : touchstoneFaceMat.userData.sealed;
+  touchstoneFaceMat.needsUpdate = true;
+  feeSlateFaceMat.map = sys.patience
+    ? feeSlateFaceMat.userData.awake : feeSlateFaceMat.userData.sealed;
+  feeSlateFaceMat.needsUpdate = true;
 }
 const SEED_LINES = {
   touchstone: 'The touchstone lies ready, its gold streaks bright — but the rule is ' +
@@ -509,19 +530,33 @@ const SEED_LINES = {
   counterpoise: 'The counterpoise rider sits dressed at the centre notch, its scale ' +
     'marked −2 to +2 — sealed until Commission IX. For now the beam answers to the pans alone.',
 };
-const SEED_WAKE = { touchstone: 7, purse: 8, counterpoise: 9 };
-const SEED_LINES_SEALED = {
-  touchstone: 'The touchstone lies ready, its gold streaks bright — but its rule ' +
-    'is still sealed in the ledger. For now every stamped numeral tells the truth.',
-  purse: 'The merchant’s purse and the fee slate wait beside the seal — the fee ' +
-    'rule is still sealed in the ledger. For now a miss costs an assay and nothing more.',
-  counterpoise: 'The counterpoise rider sits dressed at the centre notch, its scale ' +
-    'marked −2 to +2 — its rule is still sealed in the ledger. For now the beam answers to the pans alone.',
-};
 function inspectSeed(name) {
   if (screen !== 'play' || !SEED_LINES[name]) return;
-  ensureAudio(); sfx.tick();
-  readout(comm.index >= SEED_WAKE[name] ? SEED_LINES_SEALED[name] : SEED_LINES[name]);
+  ensureAudio();
+  const sys = systemsFor(comm.index);
+  // Awake instruments do their work when clicked: the stone
+  // tests the cursor weight, the rider is taken in hand, the
+  // purse reports what patience has cost so far.
+  if (name === 'touchstone' && sys.falseWeights) { doTouchstone(); return; }
+  if (name === 'counterpoise' && sys.counterpoise) { toggleRiderHold(); return; }
+  if (name === 'purse' && sys.patience) {
+    sfx.tick();
+    readout(`The purse: ${state.misses} miss${state.misses === 1 ? '' : 'es'} so far, ` +
+      `fee ${state.fee} ducats` +
+      (state.attemptsUsed === 0 ? '; an exact first attempt still earns the 5-ducat tip.' :
+        state.misses >= 2 ? '; one more miss and he gathers his ingot and leaves.' : '.'));
+    return;
+  }
+  sfx.tick();
+  // A system awake elsewhere but not on this bench says so —
+  // it never promises a wake that has already passed.
+  const awakeElsewhere =
+    (name === 'touchstone' && comm.index > 7) ||
+    (name === 'purse' && comm.index > 8) ||
+    (name === 'counterpoise' && comm.index > 9);
+  readout(awakeElsewhere
+    ? SEED_LINES[name].replace(/sealed until Commission \w+/, 'not in force on this bench')
+    : SEED_LINES[name]);
 }
 
 // ---------- bench weights ----------
@@ -554,8 +589,18 @@ function buildWeightMesh(w) {
   g.add(cyl(.045, .06, .16, M.brass, 0, h + .12, 0, 12));
   const knob = new THREE.Mesh(new THREE.SphereGeometry(.1, 18, 14), M.brassBright);
   knob.position.y = h + .26; knob.scale.y = .82; knob.castShadow = true; g.add(knob);
+  // Touchstone verdict marker: a burgundy ring under a known
+  // false weight, a teal ring under a known true one — the
+  // verdict is owned by the weight itself, wherever it travels.
+  const marker = new THREE.Mesh(new THREE.TorusGeometry(r + .09, .032, 10, 40),
+    new THREE.MeshStandardMaterial({ color: 0x7d2233, emissive: 0x7d2233,
+      emissiveIntensity: .55, roughness: .4 }));
+  marker.rotation.x = Math.PI / 2; marker.position.y = .035;
+  marker.visible = false;
+  g.add(marker);
   g.traverse((o) => { o.userData.weightId = w.id; });
   g.userData.height = h + .36;
+  g.userData.marker = marker;
   return g;
 }
 function layoutWeights(comm) {
@@ -569,7 +614,7 @@ function layoutWeights(comm) {
     const benchPos = new THREE.Vector3(x, BENCH_Y, 1.42);
     mesh.position.copy(benchPos);
     weightsGroup.add(mesh);
-    weightMeshes.set(w.id, { mesh, benchPos, anim: null });
+    weightMeshes.set(w.id, { mesh, benchPos, anim: null, marker: mesh.userData.marker });
   });
 }
 const cursorRing = new THREE.Mesh(new THREE.TorusGeometry(.42, .035, 10, 40),
@@ -628,6 +673,7 @@ let screen = 'menu'; // menu | play | end
 let comm = COMMISSIONS[0];
 let state = createState(comm);
 let cursor = 0;
+let riderHeld = false;
 let restartArmed = false;
 let beamAngle = 0, beamVel = 0, lastCreak = 0;
 let endTimer = null;
@@ -643,24 +689,59 @@ function banner(text) {
   el.classList.remove('hidden');
   setTimeout(() => el.classList.add('hidden'), 2100);
 }
+function signed(n) { return n > 0 ? '+' + n : String(n); }
 function updateHud() {
+  const sys = systemsFor(comm.index);
   $('commission-name').textContent = comm.name;
   $('commission-sub').textContent = `Commission ${comm.roman} · for ${comm.merchant}`;
   $('assay-count').textContent = state.assaysLeft;
+  $('assay-sub').textContent = sys.falseWeights ? 'attempts left' : 'assays left';
+  // On a false-weight bench the card shows what the stamps
+  // promise, labelled as stamps — the true total is the
+  // player's deduction, never a readout that gives the lie away.
+  $('pan-note').firstChild.textContent = sys.falseWeights ? 'pan stamps ' : 'left pan ';
   $('pan-total').textContent = panTotal(comm, state);
   $('target-total').textContent = comm.target;
+  $('rider-note').classList.toggle('hidden', !sys.counterpoise);
+  $('rider-step').textContent = signed(state.counterpoise);
   $('weights-note').textContent =
     `weights ${state.placed.length} · par ${parOf(comm)} · pan holds ${panCapacity(comm)}`;
   $('hint').textContent = comm.hint;
-  const seedLabel = {
-    falseWeights: comm.index >= 4 ? 'touchstone' : 'false weights',
-    patience: comm.index >= 5 ? 'purse & fee slate' : 'patience',
-    counterpoise: comm.index >= 6 ? 'rider −2…+2' : 'counterpoise',
-  };
-  const wakeIndex = { falseWeights: 7, patience: 8, counterpoise: 9 };
-  $('rule-chips').innerHTML = Object.keys(SYSTEMS).map((k) =>
-    `<span class="chip"><b>?</b> ${seedLabel[k]} · ` +
-    `${comm.index >= wakeIndex[k] ? 'rule sealed in the ledger' : 'wakes ' + SYSTEM_WAKES[k]}</span>`).join('');
+  $('touchstone-btn').classList.toggle('hidden', !sys.falseWeights);
+  $('rider-minus-btn').classList.toggle('hidden', !sys.counterpoise);
+  $('rider-plus-btn').classList.toggle('hidden', !sys.counterpoise);
+  const knownList = Object.entries(state.known)
+    .map(([id, v]) => `${comm.weights.find((w) => w.id === id).value} ${v}`).join(', ');
+  const chips = [];
+  if (sys.falseWeights) {
+    chips.push(`<span class="chip live"><b>§</b> false weights · ${comm.falseIds.length} on this bench` +
+      (knownList ? ` · known: ${knownList}` : ' · none tested yet') + '</span>');
+  } else if (comm.index < 7) {
+    chips.push(`<span class="chip"><b>?</b> ${comm.index >= 4 ? 'touchstone' : 'false weights'} · wakes ${SYSTEM_WAKES.falseWeights}</span>`);
+  }
+  if (sys.patience) {
+    chips.push(`<span class="chip live"><b>§</b> patience · fee ${state.fee} ducats · misses ${state.misses}/3` +
+      (state.attemptsUsed === 0 ? ' · tip 5 for a first-attempt balance' : '') + '</span>');
+  } else if (comm.index < 8) {
+    chips.push(`<span class="chip"><b>?</b> ${comm.index >= 5 ? 'purse & fee slate' : 'patience'} · wakes ${SYSTEM_WAKES.patience}</span>`);
+  }
+  if (sys.counterpoise) {
+    chips.push(`<span class="chip live"><b>§</b> counterpoise · rider at ${signed(state.counterpoise)}` +
+      (riderHeld ? ' · in hand — ← → slide, C release' : ' · C takes hold') + '</span>');
+  } else if (comm.index < 9) {
+    chips.push(`<span class="chip"><b>?</b> ${comm.index >= 6 ? 'rider −2…+2' : 'counterpoise'} · wakes ${SYSTEM_WAKES.counterpoise}</span>`);
+  }
+  $('rule-chips').innerHTML = chips.join('');
+  // verdict markers follow their weights
+  for (const [id, rec] of weightMeshes) {
+    const verdict = state.known[id];
+    rec.marker.visible = !!verdict;
+    if (verdict) {
+      const col = verdict === 'false' ? 0x7d2233 : 0x1d6b5a;
+      rec.marker.material.color.setHex(col);
+      rec.marker.material.emissive.setHex(col);
+    }
+  }
 }
 function buildMenu() {
   const list = $('commission-list');
@@ -698,6 +779,7 @@ function startCommission(index) {
   comm = c;
   state = createState(comm);
   cursor = 0;
+  riderHeld = false;
   restartArmed = false;
   clearTimeout(endTimer);
   layoutWeights(comm);
@@ -710,7 +792,8 @@ function startCommission(index) {
   $('hud').classList.remove('hidden');
   updateHud();
   readout(`The merchant lays his ingot on the right pan — stamp ${comm.target}. ` +
-    `Lay your weights on the left, assayer; you have ${state.assaysLeft} assays.`);
+    `Lay your weights on the left, assayer; you have ${state.assaysLeft} ` +
+    `${systemsFor(comm.index).falseWeights ? 'attempts' : 'assays'}.`);
 }
 function panSlotWorld(id) {
   const p = new THREE.Vector3();
@@ -743,13 +826,89 @@ function doToggle(id) {
     return;
   }
   animateWeight(id, res.action === 'placed');
+  const sys = systemsFor(comm.index);
+  const knownNote = state.known[id] === 'false'
+    ? ` (known false — it truly weighs ${res.value - 1})`
+    : state.known[id] === 'true' ? ' (tested true)' : '';
+  const totalWord = sys.falseWeights ? 'Pan stamps' : 'Pan total';
   if (res.action === 'placed') {
     sfx.clink();
-    readout(`The ${res.value} settles on the left pan. Pan total ${res.total} against the stamp ${comm.target}.`);
+    readout(`The ${res.value}${knownNote} settles on the left pan. ${totalWord} ${res.total} against the stamp ${comm.target}.`);
   } else {
     sfx.lift();
-    readout(`The ${res.value} returns to the bench. Pan total ${res.total} against the stamp ${comm.target}.`);
+    readout(`The ${res.value}${knownNote} returns to the bench. ${totalWord} ${res.total} against the stamp ${comm.target}.`);
   }
+  updateHud();
+}
+function doTouchstone() {
+  if (screen !== 'play') return;
+  ensureAudio();
+  const w = comm.weights[cursor];
+  const res = useTouchstone(comm, state, w.id);
+  restartArmed = false;
+  if (!res.ok) {
+    sfx.thud();
+    if (res.reason === 'already-known')
+      readout(`The ${w.value} is already known ${res.verdict} — the stone would only repeat itself, free of charge.`, 'denied');
+    else if (res.reason === 'touchstone-sealed')
+      readout('The touchstone rule is sealed on this bench; every stamp tells the truth here.', 'denied');
+    else readout('That commission is already closed in the book.', 'denied');
+    return;
+  }
+  sfx.tick(); sfx.clink();
+  updateHud();
+  if (state.status === 'withdrawn') {
+    readout(`The streak tells: the ${res.value} is ${res.verdict}` +
+      (res.verdict === 'false' ? `, truly weighing ${res.trueValue}` : '') +
+      ` — but that test spent the last attempt. The merchant gathers his ingot and leaves.`, 'denied');
+    screen = 'end';
+    endTimer = setTimeout(() => showEndcard({ verdict: 'withdrawn', amount: 0 }),
+      settings.reducedMotion ? 250 : 1300);
+  } else {
+    readout(res.verdict === 'false'
+      ? `The gold streak pales: the ${res.value} is FALSE — it truly weighs ${res.trueValue}. ` +
+        `The burgundy ring marks it. ${res.assaysLeft} attempt${res.assaysLeft === 1 ? '' : 's'} left.`
+      : `The streak holds bright: the ${res.value} is true to its stamp. ` +
+        `The teal ring marks it. ${res.assaysLeft} attempt${res.assaysLeft === 1 ? '' : 's'} left.`,
+      res.verdict === 'false' ? 'denied' : 'good');
+  }
+}
+function toggleRiderHold() {
+  if (screen !== 'play') return;
+  ensureAudio();
+  if (!systemsFor(comm.index).counterpoise) {
+    sfx.thud();
+    readout('The rider is sealed on this bench — the beam answers to the pans alone.', 'denied');
+    return;
+  }
+  riderHeld = !riderHeld;
+  sfx.tick();
+  readout(riderHeld
+    ? `You take hold of the counterpoise rider at notch ${signed(state.counterpoise)}. ` +
+      '← and → slide it; a positive notch counts toward the left pan. C releases it.'
+    : `The rider rests at notch ${signed(state.counterpoise)}. The bench cursor is yours again.`);
+  updateHud();
+}
+function doRider(dir) {
+  if (screen !== 'play') return;
+  ensureAudio();
+  const res = slideCounterpoise(comm, state, dir);
+  restartArmed = false;
+  if (!res.ok) {
+    sfx.thud();
+    readout(res.reason === 'rider-at-limit'
+      ? `The rider is at its last notch, ${signed(res.counterpoise)} — the beam is notched no further.`
+      : res.reason === 'counterpoise-sealed'
+        ? 'The rider is sealed on this bench — the beam answers to the pans alone.'
+        : 'That commission is already closed in the book.', 'denied');
+    return;
+  }
+  sfx.tick(); sfx.creak();
+  readout(`The rider slides to notch ${signed(res.counterpoise)}` +
+    (res.counterpoise === 0 ? ' — the beam answers to the pans alone.'
+      : res.counterpoise > 0
+        ? ` — counting ${res.counterpoise} toward the left pan.`
+        : ` — counting ${-res.counterpoise} toward the ingot.`));
   updateHud();
 }
 function doAssay() {
@@ -768,8 +927,12 @@ function doAssay() {
   if (res.verdict === 'exact') {
     sfx.exact();
     banner('Exact balance');
+    const purse = systemsFor(comm.index).patience
+      ? (res.tip ? ` The merchant adds a ${res.tip}-ducat tip for the first-attempt balance.` : '') +
+        (res.fee ? ` The assay fee of ${res.fee} ducats is entered against the purse.` : '')
+      : '';
     readout(`Exact balance — ${res.total} against the stamp, in ${res.weightsUsed} ` +
-      `weight${res.weightsUsed === 1 ? '' : 's'} (par ${parOf(comm)}). The seal comes down: rank ${res.rank}.`, 'good');
+      `weight${res.weightsUsed === 1 ? '' : 's'} (par ${parOf(comm)}). The seal comes down: rank ${res.rank}.${purse}`, 'good');
     const prev = progress.best[comm.index];
     if (!prev || 'SAB'.indexOf(res.rank) < 'SAB'.indexOf(prev)) {
       progress.best[comm.index] = res.rank; saveProgress();
@@ -779,14 +942,25 @@ function doAssay() {
   } else {
     sfx.miss(); sfx.creak();
     const dir = res.verdict === 'too-light' ? 'too light' : 'too heavy';
+    const sys = systemsFor(comm.index);
+    const deduction = sys.falseWeights && res.stampedTotal === comm.target && res.verdict === 'too-light'
+      ? ` The stamps promised exact — so ${res.amount} false weight${res.amount === 1 ? '' : 's'} ` +
+        `${res.amount === 1 ? 'lies' : 'lie'} on the pan.` : '';
+    const feeNote = sys.patience
+      ? ` The fee rises to ${res.fee} ducats (miss ${res.misses} of 3).` : '';
     if (state.status === 'withdrawn') {
-      readout(`Too ${res.verdict === 'too-light' ? 'light' : 'heavy'} by ${res.amount} — and that was the last assay. ` +
-        `The merchant gathers his ingot and leaves.`, 'denied');
+      readout(state.failReason === 'patience'
+        ? `Too ${res.verdict === 'too-light' ? 'light' : 'heavy'} by ${res.amount} — the third miss. ` +
+          `The merchant gathers his ingot and leaves, fee of ${res.fee} ducats unpaid, ` +
+          `with ${res.assaysLeft} attempt${res.assaysLeft === 1 ? '' : 's'} still in hand.${deduction}`
+        : `Too ${res.verdict === 'too-light' ? 'light' : 'heavy'} by ${res.amount} — and that was the last attempt. ` +
+          `The merchant gathers his ingot and leaves.${deduction}${feeNote}`, 'denied');
       screen = 'end';
       endTimer = setTimeout(() => showEndcard(res), settings.reducedMotion ? 250 : 1300);
     } else {
-      readout(`The beam settles ${dir} by ${res.amount} — pan ${res.total} against the stamp ${comm.target}. ` +
-        `${res.assaysLeft} assay${res.assaysLeft === 1 ? '' : 's'} left; adjust the weights.`, 'denied');
+      readout(`The beam settles ${dir} by ${res.amount} — pan ${res.total} against the stamp ${comm.target}.` +
+        `${deduction}${feeNote} ${res.assaysLeft} ${sys.falseWeights ? 'attempt' : 'assay'}` +
+        `${res.assaysLeft === 1 ? '' : 's'} left; adjust the weights.`, 'denied');
     }
   }
 }
@@ -796,12 +970,23 @@ function showEndcard(res) {
   $('end-title').textContent = settled ? 'Exact balance' : 'The merchant withdraws';
   $('rank-letter').textContent = settled ? state.rank : '✕';
   $('rank-seal').classList.toggle('withdrawn', !settled);
+  const purseLine = systemsFor(comm.index).patience
+    ? (state.tip ? ` A ${state.tip}-ducat tip for the first-attempt balance.` : '') +
+      (state.fee ? ` Assay fees of ${state.fee} ducats entered against the purse.` : '')
+    : '';
   $('end-body').textContent = settled
     ? `${comm.name} settled at ${res.total} against the stamp ${comm.target}, in ` +
       `${res.weightsUsed} weights (par ${parOf(comm)}) and ${res.assaysUsed} ` +
-      `assay${res.assaysUsed === 1 ? '' : 's'}. Rank ${state.rank}, sealed in wax.`
-    : `The assays ran out with the pan ${res.verdict === 'too-light' ? 'light' : 'heavy'} ` +
-      `by ${res.amount}. The ingot leaves unsealed — weigh the commission again.`;
+      `assay${res.assaysUsed === 1 ? '' : 's'}. Rank ${state.rank}, sealed in wax.${purseLine}`
+    : state.failReason === 'patience'
+      ? `Three misses — the merchant's patience ran out with the pan ` +
+        `${res.verdict === 'too-light' ? 'light' : 'heavy'} by ${res.amount}, ` +
+        `and he took his ingot home. Weigh the commission again.${purseLine}`
+      : res.verdict === 'withdrawn'
+        ? `The last attempt was spent on the touchstone, and the ingot left ` +
+          `unsealed. Weigh the commission again.${purseLine}`
+        : `The attempts ran out with the pan ${res.verdict === 'too-light' ? 'light' : 'heavy'} ` +
+          `by ${res.amount}. The ingot leaves unsealed — weigh the commission again.${purseLine}`;
   const next = commissionByIndex(comm.index + 1);
   $('end-next').querySelector('span').textContent =
     settled && next ? 'Next commission' : settled ? 'Back to the ledger' : 'Weigh it again';
@@ -859,9 +1044,19 @@ addEventListener('keydown', (e) => {
   }
   // play
   if (e.code === 'ArrowLeft' || e.code === 'KeyA') {
-    cursor = (cursor + comm.weights.length - 1) % comm.weights.length; sfx.tick();
+    if (riderHeld) doRider(-1);
+    else { cursor = (cursor + comm.weights.length - 1) % comm.weights.length; sfx.tick(); }
   } else if (e.code === 'ArrowRight' || e.code === 'KeyD') {
-    cursor = (cursor + 1) % comm.weights.length; sfx.tick();
+    if (riderHeld) doRider(1);
+    else { cursor = (cursor + 1) % comm.weights.length; sfx.tick(); }
+  } else if (e.code === 'KeyT') {
+    doTouchstone();
+  } else if (e.code === 'KeyC') {
+    toggleRiderHold();
+  } else if (e.code === 'KeyQ') {
+    doRider(-1);
+  } else if (e.code === 'KeyE') {
+    doRider(1);
   } else if (e.code === 'Space') {
     e.preventDefault(); doToggle(comm.weights[cursor].id);
   } else if (e.code === 'Enter') {
@@ -880,6 +1075,9 @@ function toggleMute() {
   if (screen === 'play') readout(settings.muted ? 'The office falls quiet.' : 'Sound returns to the office.');
 }
 $('assay-btn').addEventListener('click', doAssay);
+$('touchstone-btn').addEventListener('click', doTouchstone);
+$('rider-minus-btn').addEventListener('click', () => doRider(-1));
+$('rider-plus-btn').addEventListener('click', () => doRider(1));
 $('restart-btn').addEventListener('click', () => { ensureAudio(); restartCommission(); });
 $('mute-btn').addEventListener('click', () => { ensureAudio(); toggleMute(); });
 $('menu-btn').addEventListener('click', showMenu);
@@ -939,7 +1137,7 @@ function frame(now) {
   const t = now / 1000;
 
   // beam: damped spring toward the tilt the pan difference demands
-  const diff = panTotal(comm, state) - comm.target;
+  const diff = effectivePanTotal(comm, state) - comm.target;
   let target = tiltFor(diff) * .17;
   if (screen === 'menu' && !settings.reducedMotion) target += Math.sin(t * .8) * .012;
   beamVel += (target - beamAngle) * 14 * dt;
@@ -983,6 +1181,8 @@ function frame(now) {
   // bench cursor ring
   const cursorRec = weightMeshes.get(comm.weights[cursor].id);
   cursorRing.visible = screen === 'play' && state.status === 'weighing';
+  cursorRing.material.color.setHex(riderHeld ? 0xa83a4e : 0xd9ae55);
+  cursorRing.material.emissive.setHex(riderHeld ? 0x7d2233 : 0x8a6a2f);
   if (cursorRec) {
     const onPan = state.placed.includes(comm.weights[cursor].id);
     const base = onPan ? cursorRec.mesh.position : cursorRec.benchPos;
@@ -991,6 +1191,11 @@ function frame(now) {
     cursorRing.scale.set(s, s, 1);
   }
   sealProp.rotation.y = settings.reducedMotion ? 0 : Math.sin(t * .9) * .08;
+  // rider glides to its notch (0.42 units per step, as notched)
+  const riderX = state.counterpoise * .42;
+  counterpoiseMesh.position.x = settings.reducedMotion ? riderX
+    : counterpoiseMesh.position.x +
+      (riderX - counterpoiseMesh.position.x) * (1 - Math.exp(-9 * dt));
 
   // dust drift
   if (!settings.reducedMotion) {
@@ -1012,6 +1217,9 @@ window.__game = {
   toggle: (id) => doToggle(id),
   assay: () => doAssay(),
   inspectSeed: (name) => inspectSeed(name),
+  touchstone: () => doTouchstone(),
+  rider: (dir) => doRider(dir),
+  riderHold: () => toggleRiderHold(),
   state: () => ({
     screen,
     commission: comm.index,
@@ -1029,6 +1237,18 @@ window.__game = {
     rank: state.rank,
     cursor,
     cursorValue: comm.weights[cursor].value,
+    systems: systemsFor(comm.index),
+    counterpoise: state.counterpoise,
+    riderHeld,
+    known: { ...state.known },
+    knownValues: Object.fromEntries(Object.entries(state.known)
+      .map(([id, v]) => [comm.weights.find((w) => w.id === id).value, v])),
+    misses: state.misses,
+    fee: state.fee,
+    tip: state.tip,
+    attemptsUsed: state.attemptsUsed,
+    failReason: state.failReason,
+    effectiveTotal: effectivePanTotal(comm, state),
     animating: [...weightMeshes.values()].some((r) => r.anim),
     seeds: {
       touchstone: touchstoneProp.visible,
