@@ -1,5 +1,15 @@
 # Devlog — The Assayer's Scales
 
+## v0.2.1 — M2 playtest patch (2027-01-02)
+
+Live playtest of v0.2.0 settled VI and IV at rank S (FUN GO) but
+confirmed the back row of a full pan still hid its numerals. Pan
+weights now ride size-ordered slots with the back row raised on
+the dish curve and a slight on-pan scale-down, so all five
+numerals read at once; the touchstone got a larger hit pad, the
+fee slate moved clear of the heaviest bench weight, and the
+rider's 0 notch label sits in front of the finial.
+
 ## v0.2.0 — M2 six commissions + depth seeds (2027-01-02)
 
 The book opens to six commissions, paced as a sawtooth:
