@@ -1,5 +1,37 @@
 # Devlog — The Assayer's Scales
 
+## v0.4.0 — M4 depth systems unsealed (2027-01-02)
+
+The three sealed rules wake, one taught per commission, then
+combined: false weights at VII, merchant patience at VIII, the
+counterpoise at IX, all three on X–XII. Benches VII–XII re-laid
+and pars re-certified under the binding rules.
+
+- **VII — false weights:** two of the ten bench weights (stamps
+  22 and 27) weigh one less than stamped. The touchstone (T,
+  or click the stone) tests the cursor weight for one attempt
+  and rings it burgundy/teal; a stamped-exact pan assaying light
+  by 1 is the deduction. Solver 27+23+9+8 (stamps 67, true 66).
+  The stamps-trusting line 27+23+12+4 misses light by 1.
+- **VIII — patience:** four attempts; each miss +2 ducats fee,
+  the third miss sends the captain away with an attempt still in
+  hand, a first-attempt balance earns a 5-ducat tip.
+- **IX — counterpoise:** C takes hold of the rider, arrows slide
+  it −2…+2, a positive notch counts toward the left pan.
+  Solver 32+20+15+14+13 with the rider at −1; locking the rider
+  raises par from 5 to 6.
+- **X–XII — combined:** two false weights at X/XI, three at XII
+  (20, 29 and the great 40). Every par line lays a false weight
+  and slides the rider; the rider can cover a false weight's
+  missing one, patience prices the touchstone's attempt, and
+  the first-attempt tip tempts settling untested.
+
+Ablation evidence in the bot harness: stamps-trusting lines miss
+on VII/X/XI/XII, rider-locked par is a weight dearer on
+IX–XII, patience prices misses and ends commissions on the
+third. Random subsets balance 0.60–1.60% on VII–XII; greedy
+fails II onward; A/B settlements reachable everywhere.
+
 ## v0.3.0 — M3 twelve commissions + baseline scorecard (2027-01-02)
 
 The book is full: commissions VII–XII entered, systems still
