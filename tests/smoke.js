@@ -1,4 +1,4 @@
-// The Assayer's Scales v0.2.1 — smoke tests for the pure sim.
+// The Assayer's Scales v0.3.0 — smoke tests for the pure sim.
 import {
   VERSION, SYSTEMS, SYSTEM_WAKES, systemsFor, COMMISSIONS, commissionByIndex,
   createState, toggleWeight, assay, panTotal, solve, parOf, panCapacity,
@@ -13,9 +13,9 @@ function check(name, cond, extra) {
   else { failed++; console.error('  FAIL ' + name + (extra !== undefined ? ' — ' + extra : '')); }
 }
 
-check('version 0.2.1', VERSION === '0.2.1', VERSION);
-check('six commissions shipped', COMMISSIONS.length === 6);
-check('romans I..VI', COMMISSIONS.map((c) => c.roman).join(',') === 'I,II,III,IV,V,VI');
+check('version 0.3.0', VERSION === '0.3.0', VERSION);
+check('twelve commissions shipped', COMMISSIONS.length === 12);
+check('romans I..XII', COMMISSIONS.map((c) => c.roman).join(',') === 'I,II,III,IV,V,VI,VII,VIII,IX,X,XI,XII');
 check('systems sealed at M1',
   SYSTEMS.falseWeights === false && SYSTEMS.patience === false && SYSTEMS.counterpoise === false);
 check('systemsFor sealed everywhere at M1',
@@ -55,6 +55,12 @@ const expected = [
   { target: 46, par: 3, greedyExact: false },
   { target: 61, par: 4, greedyExact: false },
   { target: 86, par: 5, greedyExact: false },
+  { target: 66, par: 4, greedyExact: false },
+  { target: 73, par: 4, greedyExact: false },
+  { target: 93, par: 5, greedyExact: false },
+  { target: 95, par: 5, greedyExact: false },
+  { target: 103, par: 5, greedyExact: false },
+  { target: 128, par: 5, greedyExact: false },
 ];
 COMMISSIONS.forEach((comm, i) => {
   const e = expected[i];
@@ -75,7 +81,7 @@ COMMISSIONS.forEach((comm, i) => {
   check(`commission ${comm.roman} greedy ${e.greedyExact ? 'settles (teaching)' : 'fails (trap)'}`,
     g.exact === e.greedyExact, JSON.stringify(g));
 });
-check('commissionByIndex misses cleanly', commissionByIndex(7) === null);
+check('commissionByIndex misses cleanly', commissionByIndex(13) === null && commissionByIndex(12).roman === 'XII');
 // A/B settlements must exist on every commission (rank reachable,
 // not just par): brute-force exact subsets by size.
 for (const comm of COMMISSIONS) {

@@ -1,4 +1,4 @@
-// The Assayer's Scales v0.2.1 — headless render check.
+// The Assayer's Scales v0.3.0 — headless render check.
 // Serves the game locally, drives it through the public keyboard
 // input and the __game hook, and captures menu / commission / mid /
 // settled / portrait / wide screenshots for the eye-check.
@@ -30,11 +30,11 @@ let failed = 0;
   await goto();
   let st = await page.evaluate(() => window.__game.state());
   check('menu over live assay office', st.screen === 'menu', st.screen);
-  check('version hook 0.2.1', await page.evaluate(() => window.__game.version) === '0.2.1');
+  check('version hook 0.3.0', await page.evaluate(() => window.__game.version) === '0.3.0');
   check('ledger lists 12 commissions',
     await page.evaluate(() => document.querySelectorAll('.commission-entry').length) === 12);
-  check('6 sealed entries at M2', await page.evaluate(() =>
-    document.querySelectorAll('.commission-entry.sealed').length) === 6);
+  check('no sealed entries at M3 (full book)', await page.evaluate(() =>
+    document.querySelectorAll('.commission-entry.sealed').length) === 0);
   check('settings wired', await page.evaluate(() =>
     !!document.getElementById('set-mute') && !!document.getElementById('set-motion') &&
     !!document.getElementById('set-volume')));
@@ -166,6 +166,47 @@ let failed = 0;
     JSON.stringify(st));
   await shot(path.join(SHOTS, 'commission4.png'));
 
+  // Commission XII (M3 climax, par 5, 12 bench weights, stamp 128).
+  await page.evaluate(() => window.__game.start(12));
+  await page.waitForTimeout(600);
+  st = await page.evaluate(() => window.__game.state());
+  check('commission XII target 128 par 5',
+    st.roman === 'XII' && st.target === 128 && st.par === 5, JSON.stringify(st));
+  check('sealed rules named honestly past their wake commission',
+    await page.evaluate(() =>
+      document.getElementById('rule-chips').textContent.includes('rule sealed in the ledger')));
+  await page.evaluate(() => window.__game.inspectSeed('touchstone'));
+  check('touchstone line honest at XII', await page.evaluate(() =>
+    /still sealed in the ledger/.test(document.getElementById('readout').textContent)));
+  await shot(path.join(SHOTS, 'commission12.png'));
+  // Greedy line on XII (35+34+30+28=127, indices 11,10,9,8) misses by 1.
+  for (const i of [11, 10, 9, 8]) await placeIndex(page, i);
+  await page.keyboard.press('Enter');
+  await page.waitForTimeout(400);
+  check('greedy line on XII too light by 1', await page.evaluate(() =>
+    /too light by 1/.test(document.getElementById('readout').textContent)));
+  await shot(path.join(SHOTS, 'commission12-greedy.png'));
+  // Solver line (34+30+28+20+16, indices 10,9,8,6,5): take back 35.
+  for (const i of [11, 6, 5]) await placeIndex(page, i);
+  st = await page.evaluate(() => window.__game.state());
+  check('solver weights on pan total 128, five weights',
+    st.total === 128 && st.weightsUsed === 5, JSON.stringify(st));
+  await shot(path.join(SHOTS, 'commission12-pan.png'));
+  await page.keyboard.press('Enter');
+  await page.waitForTimeout(1700);
+  st = await page.evaluate(() => window.__game.state());
+  check('commission XII settled at par, rank S',
+    st.status === 'settled' && st.rank === 'S', JSON.stringify(st));
+  await shot(path.join(SHOTS, 'commission12-settled.png'));
+
+  // Commission VII (near-pair bench) for the scorecard sweep.
+  await page.evaluate(() => window.__game.start(7));
+  await page.waitForTimeout(600);
+  st = await page.evaluate(() => window.__game.state());
+  check('commission VII target 66 par 4',
+    st.roman === 'VII' && st.target === 66 && st.par === 4, JSON.stringify(st));
+  await shot(path.join(SHOTS, 'commission7.png'));
+
   check('no console errors (1600x900)', errors.length === 0, errors.join(' | '));
   await close();
 }
@@ -186,6 +227,12 @@ let failed = 0;
   check('deep link ?level=6 opens commission VI at 1280',
     st.roman === 'VI' && st.screen === 'play');
   await shot(path.join(SHOTS, 'commission6-1280.png'));
+  await goto('?level=12');
+  await page.waitForTimeout(600);
+  st = await page.evaluate(() => window.__game.state());
+  check('deep link ?level=12 opens commission XII at 1280',
+    st.roman === 'XII' && st.screen === 'play');
+  await shot(path.join(SHOTS, 'commission12-1280.png'));
   check('no console errors (1280x720)', errors.length === 0, errors.join(' | '));
   await close();
 }
@@ -202,7 +249,7 @@ let failed = 0;
   await goto();
   await page.waitForTimeout(600);
   await shot(path.join(SHOTS, 'portrait-menu.png'));
-  await page.evaluate(() => window.__game.start(6));
+  await page.evaluate(() => window.__game.start(12));
   await page.waitForTimeout(600);
   await shot(path.join(SHOTS, 'portrait.png'));
   check('no console errors (portrait)', errors.length === 0, errors.join(' | '));
