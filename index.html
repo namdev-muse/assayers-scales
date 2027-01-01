@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Assayer's Scales</title>
+<meta name="description" content="A 3D Venetian assay-office puzzle. Lay brass weights on the great balance, match the merchant's ingot exactly, and seal the commission before your assays run out.">
+<link rel="icon" href="favicon.svg">
+<link rel="stylesheet" href="style.css?v=0.1.0">
+<script type="importmap">
+{ "imports": {
+  "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<canvas id="scene"></canvas>
+<div id="vignette" aria-hidden="true"></div>
+
+<div id="hud" class="hidden">
+  <section id="ledger-card" aria-label="Commission ledger">
+    <div class="ledger-head">
+      <h1 id="commission-name">The Widow’s Dowry Ingot</h1>
+      <div id="assay-box" aria-label="Assays remaining">
+        <span id="assay-count">3</span>
+        <span id="assay-sub">assays left</span>
+      </div>
+    </div>
+    <p id="commission-sub">Commission I · for Widow Barbarigo</p>
+    <div id="scale-row" aria-label="Scale state">
+      <span id="pan-note">left pan <b id="pan-total">0</b></span>
+      <span id="target-note">ingot stamp <b id="target-total">38</b></span>
+      <span id="weights-note">weights 0 · par 3</span>
+    </div>
+    <p id="hint"></p>
+    <div id="rule-chips" aria-label="Sealed rules"></div>
+    <p id="readout" role="status">The merchant waits. Lay your weights, assayer.</p>
+  </section>
+
+  <div id="banner" class="hidden" role="status"></div>
+
+  <nav id="controls" aria-label="Assayer controls">
+    <button id="assay-btn" class="ledger-btn primary" title="Assay the pan against the ingot (Enter)"><span>Assay &amp; seal</span><kbd>↵</kbd></button>
+    <button id="restart-btn" class="ledger-btn" title="Clear the pan and begin the commission anew (Shift+R twice)"><span>Anew</span><kbd>⇧R</kbd></button>
+    <button id="mute-btn" class="ledger-btn" title="Sound (M)"><span>Sound</span><kbd>M</kbd></button>
+    <button id="menu-btn" class="ledger-btn" title="Commission book (Esc)"><span>Ledger</span><kbd>Esc</kbd></button>
+  </nav>
+</div>
+
+<div id="endcard" class="overlay hidden">
+  <section class="ledger-page end-page">
+    <p class="ledger-kicker" id="end-kicker">Commission I · entered in the assay book</p>
+    <h2 id="end-title">Exact balance</h2>
+    <div id="rank-seal" aria-hidden="true"><span id="rank-letter">S</span></div>
+    <p id="end-body"></p>
+    <div class="end-actions">
+      <button id="end-next" class="ledger-btn primary"><span>Next commission</span><kbd>↵</kbd></button>
+      <button id="end-replay" class="ledger-btn"><span>Weigh again</span><kbd>⇧R</kbd></button>
+      <button id="end-menu" class="ledger-btn"><span>Ledger</span><kbd>Esc</kbd></button>
+    </div>
+  </section>
+</div>
+
+<div id="menu" class="overlay">
+  <section id="ledger-book" aria-label="Commission book">
+    <span class="corner corner-tl" aria-hidden="true"></span><span class="corner corner-tr" aria-hidden="true"></span><span class="corner corner-bl" aria-hidden="true"></span><span class="corner corner-br" aria-hidden="true"></span>
+    <div class="book-title-block">
+      <svg id="scale-mark" viewBox="0 0 120 100" aria-hidden="true">
+        <line x1="60" y1="10" x2="60" y2="78" stroke="#8a6a2f" stroke-width="3"/>
+        <line x1="14" y1="24" x2="106" y2="24" stroke="#8a6a2f" stroke-width="3"/>
+        <circle cx="60" cy="24" r="4.5" fill="#b98a3e"/>
+        <path d="M14 24 L4 48 M14 24 L24 48 M4 48 Q14 58 24 48" fill="none" stroke="#8a6a2f" stroke-width="2"/>
+        <path d="M106 24 L96 48 M106 24 L116 48 M96 48 Q106 58 116 48" fill="none" stroke="#8a6a2f" stroke-width="2"/>
+        <path d="M42 88 L78 88 M60 78 L60 88" stroke="#8a6a2f" stroke-width="3"/>
+        <circle cx="60" cy="8" r="3" fill="#b98a3e"/>
+      </svg>
+      <p class="ledger-kicker">Assay office of the Republic · weights true, seals unbroken</p>
+      <h1 id="game-title">The Assayer’s<br>Scales</h1>
+      <p id="menu-sub">A merchant lays his ingot on the right pan, its weight
+      stamped for all to read. Lay brass weights on the left pan until the
+      beam hangs true — exact balance, in as few weights as you can — then
+      assay and seal the commission before your assays run out.</p>
+    </div>
+    <button id="play-btn" class="ledger-btn primary big"><span id="play-label">Open Commission I</span><kbd>↵</kbd></button>
+    <ol id="commission-list" aria-label="Commissions"></ol>
+    <div id="settings" aria-label="Settings">
+      <label>Sound <input id="set-mute" type="checkbox"></label>
+      <label>Reduced motion <input id="set-motion" type="checkbox"></label>
+      <label>Volume <input id="set-volume" type="range" min="0" max="100" value="70"></label>
+    </div>
+    <p id="menu-keys">Click a weight to place or take it back · ← → move the bench
+    cursor · Space places / removes · Enter assays · Shift+R twice begins anew ·
+    M sound · Esc ledger</p>
+  </section>
+</div>
+
+<script type="module" src="game.js?v=0.1.0"></script>
+</body>
+</html>

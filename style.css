@@ -1,0 +1,193 @@
+/* The Assayer's Scales v0.1.0 — assay-office ledger UI.
+   Deep teal, ivory parchment, brass, burgundy wax. Custom kit:
+   ruled ledger entries, double-ruled parchment, wax-seal rank. */
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { height: 100%; overflow: hidden; background: #0d2426; }
+body {
+  font-family: Georgia, 'Times New Roman', 'Palatino Linotype', serif;
+  color: #2b2118;
+}
+#scene { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+#vignette {
+  position: fixed; inset: 0; pointer-events: none;
+  background: radial-gradient(ellipse at 50% 42%, transparent 52%, rgba(4,18,19,.55) 100%);
+}
+.hidden { display: none !important; }
+
+/* ---------- ledger buttons ---------- */
+.ledger-btn {
+  font-family: inherit; cursor: pointer;
+  display: inline-flex; align-items: center; gap: .55em;
+  background: linear-gradient(180deg, #f4ead2, #e6d7b4);
+  color: #3a2a16; border: 1px solid #8a6a2f; border-radius: 3px;
+  box-shadow: inset 0 0 0 3px rgba(244,234,210,.65), inset 0 0 0 4px rgba(138,106,47,.45),
+    0 2px 6px rgba(0,0,0,.45);
+  padding: .5em 1em; font-size: 15px; letter-spacing: .04em;
+  font-variant: small-caps; transition: transform .12s ease, filter .12s ease;
+}
+.ledger-btn:hover, .ledger-btn:focus-visible {
+  filter: brightness(1.07); transform: translateY(-1px) scale(1.02); outline: none;
+}
+.ledger-btn:active { transform: translateY(1px) scale(.99); }
+.ledger-btn.primary {
+  background: linear-gradient(180deg, #7d2233, #5d1626);
+  color: #f4ead2; border-color: #c9a24d;
+  box-shadow: inset 0 0 0 3px rgba(125,34,51,.8), inset 0 0 0 4px rgba(201,162,77,.55),
+    0 3px 10px rgba(0,0,0,.5);
+}
+.ledger-btn.big { font-size: 18px; padding: .55em 1.5em; }
+.ledger-btn kbd {
+  font-family: inherit; font-size: .78em; opacity: .75;
+  border: 1px solid currentColor; border-radius: 3px; padding: 0 .35em;
+}
+
+/* ---------- HUD ledger card ---------- */
+#hud { position: fixed; inset: 0; pointer-events: none; }
+#ledger-card {
+  position: absolute; top: 22px; left: 22px; width: min(430px, calc(100vw - 44px));
+  pointer-events: auto;
+  background:
+    repeating-linear-gradient(180deg, transparent 0 27px, rgba(138,106,47,.14) 27px 28px),
+    linear-gradient(165deg, #f6eed8 0%, #efe2c4 70%, #e7d6ae 100%);
+  border: 1px solid #8a6a2f; border-radius: 4px;
+  box-shadow: inset 0 0 0 4px rgba(246,238,216,.7), inset 0 0 0 5px rgba(138,106,47,.5),
+    0 14px 40px rgba(0,0,0,.55);
+  padding: 18px 22px 16px;
+}
+.ledger-head { display: flex; justify-content: space-between; gap: 14px; align-items: flex-start; }
+#commission-name { font-size: 25px; font-variant: small-caps; letter-spacing: .02em; color: #17393b; line-height: 1.1; }
+#assay-box { text-align: center; min-width: 74px; }
+#assay-count { display: block; font-size: 38px; line-height: 1; color: #7d2233; font-weight: bold; }
+#assay-sub { font-size: 12px; font-variant: small-caps; letter-spacing: .12em; color: #6b5322; }
+#commission-sub { margin-top: 4px; font-style: italic; color: #5d4a26; font-size: 14.5px; }
+#scale-row {
+  display: flex; gap: 16px; flex-wrap: wrap; margin-top: 10px;
+  border-top: 1px solid rgba(138,106,47,.55); border-bottom: 1px solid rgba(138,106,47,.55);
+  padding: 7px 0; font-size: 15.5px; font-variant: small-caps; letter-spacing: .05em;
+}
+#scale-row b { font-size: 20px; color: #17393b; }
+#target-note b { color: #7d2233; }
+#weights-note { color: #5d4a26; }
+#hint { margin-top: 10px; font-size: 14.5px; font-style: italic; color: #4a3a20; line-height: 1.45; }
+#rule-chips { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+.chip {
+  font-size: 12.5px; font-variant: small-caps; letter-spacing: .08em;
+  border: 1px dashed rgba(107,83,34,.75); border-radius: 999px; padding: 3px 10px;
+  color: #6b5322; background: rgba(255,252,240,.45);
+}
+.chip b { color: #7d2233; }
+#readout {
+  margin-top: 12px; font-size: 16px; line-height: 1.4; min-height: 2.6em;
+  color: #2b2118; border-left: 3px solid #b98a3e; padding-left: 10px;
+}
+#readout.denied { color: #7d2233; border-left-color: #7d2233; }
+#readout.good { color: #1d4d3a; border-left-color: #1d4d3a; }
+
+#controls {
+  position: absolute; left: 50%; bottom: 24px; transform: translateX(-50%);
+  display: flex; gap: 12px; pointer-events: auto; flex-wrap: wrap; justify-content: center;
+}
+#banner {
+  position: absolute; top: 16%; left: 50%; transform: translateX(-50%);
+  font-size: clamp(26px, 4.5vw, 46px); font-variant: small-caps; letter-spacing: .06em;
+  color: #f6eed8; text-shadow: 0 2px 0 #5d1626, 0 6px 24px rgba(0,0,0,.7);
+  pointer-events: none; white-space: nowrap;
+}
+
+/* ---------- overlays: ledger book & pages ---------- */
+.overlay {
+  position: fixed; inset: 0; display: flex; align-items: center; justify-content: center;
+  padding: 20px; z-index: 5;
+}
+#menu { justify-content: flex-end; padding-right: min(6vw, 90px); }
+#ledger-book, .ledger-page {
+  position: relative;
+  background:
+    repeating-linear-gradient(180deg, transparent 0 27px, rgba(138,106,47,.13) 27px 28px),
+    linear-gradient(165deg, #f8f0da 0%, #f0e3c5 68%, #e6d3a9 100%);
+  border: 1px solid #8a6a2f; border-radius: 5px;
+  box-shadow: inset 0 0 0 5px rgba(248,240,218,.75), inset 0 0 0 6px rgba(138,106,47,.55),
+    0 24px 70px rgba(0,0,0,.65);
+  padding: 30px 38px 26px; text-align: center;
+  animation: page-in .45s cubic-bezier(.2,1.4,.4,1) both;
+}
+#ledger-book { width: min(560px, calc(100vw - 40px)); max-height: calc(100vh - 40px); overflow-y: auto; padding: 20px 34px 16px; }
+@keyframes page-in { from { opacity: 0; transform: translateY(18px) scale(.97); } to { opacity: 1; transform: none; } }
+.corner {
+  position: absolute; width: 22px; height: 22px; pointer-events: none;
+  border-color: #b98a3e; border-style: solid; border-width: 0;
+}
+.corner-tl { top: 9px; left: 9px; border-top-width: 2px; border-left-width: 2px; }
+.corner-tr { top: 9px; right: 9px; border-top-width: 2px; border-right-width: 2px; }
+.corner-bl { bottom: 9px; left: 9px; border-bottom-width: 2px; border-left-width: 2px; }
+.corner-br { bottom: 9px; right: 9px; border-bottom-width: 2px; border-right-width: 2px; }
+#scale-mark { width: 58px; height: auto; }
+.ledger-kicker {
+  font-size: 12.5px; font-variant: small-caps; letter-spacing: .22em; color: #6b5322;
+  margin-top: 6px;
+}
+#game-title {
+  font-size: clamp(36px, 5vw, 48px); line-height: 1.04; color: #17393b;
+  font-variant: small-caps; letter-spacing: .015em; margin-top: 8px;
+  text-shadow: 0 1px 0 #fff8e6, 0 3px 0 rgba(138,106,47,.35);
+}
+#menu-sub { margin: 10px auto 12px; max-width: 48ch; font-size: 14.5px; line-height: 1.45; color: #43331c; }
+#commission-list { list-style: none; margin: 12px 0 2px; text-align: left; }
+.commission-entry {
+  width: 100%; display: flex; align-items: baseline; gap: 12px;
+  font-family: inherit; font-size: 15px; color: #2b2118; text-align: left;
+  background: none; border: none; border-bottom: 1px solid rgba(138,106,47,.4);
+  padding: 4px 6px; cursor: pointer; transition: background .12s ease, transform .12s ease;
+}
+.commission-entry:hover:not(:disabled), .commission-entry:focus-visible:not(:disabled) {
+  background: rgba(185,138,62,.16); transform: translateX(3px); outline: none;
+}
+.commission-entry .roman { font-variant: small-caps; letter-spacing: .1em; color: #7d2233; min-width: 42px; font-weight: bold; }
+.commission-entry .cname { flex: 1; font-variant: small-caps; letter-spacing: .03em; }
+.commission-entry .cmeta { font-size: 13px; font-style: italic; color: #6b5322; }
+.commission-entry.sealed { opacity: .48; cursor: default; }
+.commission-entry .seal-dot {
+  width: 20px; height: 20px; border-radius: 50%; flex: none; align-self: center;
+  display: inline-flex; align-items: center; justify-content: center;
+  font-size: 11px; font-weight: bold; color: #f6eed8;
+  background: radial-gradient(circle at 35% 30%, #a83a4e, #6d1a2b 75%);
+  box-shadow: inset 0 0 0 2px rgba(246,238,216,.35), 0 1px 3px rgba(0,0,0,.4);
+}
+.commission-entry.sealed .seal-dot { background: radial-gradient(circle at 35% 30%, #8d8574, #5c5546 75%); }
+#settings {
+  display: flex; gap: 22px; justify-content: center; flex-wrap: wrap; margin-top: 10px;
+  font-size: 14.5px; font-variant: small-caps; letter-spacing: .06em; color: #4a3a20;
+}
+#settings label { display: inline-flex; align-items: center; gap: 7px; cursor: pointer; }
+#settings input[type="range"] { accent-color: #7d2233; width: 90px; }
+#settings input[type="checkbox"] { accent-color: #7d2233; width: 16px; height: 16px; }
+#menu-keys { margin-top: 9px; font-size: 12.5px; font-style: italic; color: #6b5322; line-height: 1.5; }
+
+/* ---------- endcard ---------- */
+.end-page { width: min(520px, calc(100vw - 40px)); }
+#end-title { font-size: 38px; font-variant: small-caps; color: #17393b; margin-top: 8px; }
+#rank-seal {
+  width: 104px; height: 104px; margin: 18px auto 6px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  background: radial-gradient(circle at 35% 30%, #a83a4e, #6d1a2b 72%);
+  box-shadow: inset 0 0 0 4px rgba(246,238,216,.4), inset 0 0 0 7px rgba(109,26,43,.9),
+    inset 0 0 0 8px rgba(246,238,216,.3), 0 8px 22px rgba(0,0,0,.45);
+  animation: stamp-in .4s cubic-bezier(.2,1.6,.4,1) both;
+}
+#rank-seal.withdrawn { background: radial-gradient(circle at 35% 30%, #8d8574, #554e40 72%); }
+@keyframes stamp-in { from { transform: scale(1.9) rotate(-9deg); opacity: 0; } to { transform: rotate(-4deg); opacity: 1; } }
+#rank-letter { font-size: 52px; font-weight: bold; color: #f6eed8; }
+#end-body { margin: 12px auto 20px; max-width: 44ch; font-size: 16.5px; line-height: 1.55; color: #43331c; }
+.end-actions { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+
+@media (max-width: 760px) {
+  #menu { justify-content: center; padding-right: 20px; }
+  #ledger-card { top: 12px; left: 12px; padding: 13px 16px 12px; }
+  #commission-name { font-size: 20px; }
+  #assay-count { font-size: 30px; }
+  #hint { display: none; }
+  #readout { min-height: 0; font-size: 14.5px; }
+  #controls { bottom: 14px; width: calc(100vw - 20px); }
+  .ledger-btn { font-size: 13.5px; padding: .45em .7em; }
+  #ledger-book { padding: 22px 20px 18px; }
+}
