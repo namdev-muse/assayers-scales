@@ -1,5 +1,43 @@
 # Devlog — The Assayer's Scales
 
+## v0.2.0 — M2 six commissions + depth seeds (2027-01-02)
+
+The book opens to six commissions, paced as a sawtooth:
+
+- **IV — A Murano Glassmaster's Fee** (stamp 46, par 3): the rest
+  beat after the Arsenal bar, with two par lines. Greedy lays
+  30 + 15 = 45 and strands a remainder of 1.
+- **V — The Spice Merchant's Strongbox Bar** (stamp 61, par 4):
+  the spike. Near-miss decoys 32 and 33 both look honest; greedy
+  takes 39 + 21 = 60 and fails by the same stranded 1.
+- **VI — The Doge's Mint Trial Ingot** (stamp 86, par 5, eleven
+  bench weights): combined pressure. Greedy reaches
+  26 + 23 + 19 + 17 = 85 — one short, with no 1 on the bench —
+  and must be taken apart and rethought.
+
+Random subsets balance 3.05% / 1.05% / 1.60% of 2000 seeded
+trials on IV/V/VI; the solver settles each at par in one assay,
+and rank A and B settlements were brute-force verified to exist
+on all six commissions. That check caught a quiet M1 defect:
+rank B was unreachable on I–III (no par+2 exact subset existed),
+so each of those benches took a one-weight tweak — targets, pars
+and greedy behaviour unchanged, B now reachable everywhere.
+
+The three sealed depth systems get their instruments on the bench,
+visible and inert, each labelled with the commission that wakes
+it: the black touchstone with its gold streaks from IV (false
+weights, VII), the merchant's burgundy purse and the assay-fee
+slate from V (patience, VIII), and the counterpoise rider dressed
+in a burgundy collar with its −2…+2 beam notches from VI
+(counterpoise, IX). Clicking any of them names its seal in the
+readout; the ledger chips name whichever instruments are on show.
+
+Two M1 watch-items closed: weights on the left pan now take
+size-ordered slots — heaviest at the back, lightest at the front —
+so no small numeral hides behind a great weight, and the ledger
+card compacts at narrower widths so it no longer crowds the left
+pan at 1280×720.
+
 ## v0.1.0 — M1 core (2027-01-01, prebuilt locally by the chain)
 
 The eighty-first game of the rolling cadence, and the third 3D
