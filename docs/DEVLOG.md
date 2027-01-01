@@ -1,5 +1,36 @@
 # Devlog — The Assayer's Scales
 
+## v0.3.0 — M3 twelve commissions + baseline scorecard (2027-01-02)
+
+The book is full: commissions VII–XII entered, systems still
+sealed, benches laid in anticipation of their unsealing.
+
+- **VII — The Gilders' Guild Trial** (stamp 66, par 4): near pairs
+  crowd the bench (3/4, 6/7, 37/38) — ground a false weight can
+  hide in. Greedy lays 38 + 16 + 7 + 4 = 65, stranded 1.
+- **VIII — A Levant Captain's Prize Bar** (stamp 73, par 4): the
+  purse watches; greedy 30 + 23 + 19 = 72, stranded 1.
+- **IX — The Arsenal Crane Master's Ingot** (stamp 93, par 5):
+  small weights fill the gaps; greedy 34 + 29 + 25 + 4 = 92.
+- **X — The Patriarch's Altar Ingot** (stamp 95, par 5): the four
+  heaviest (22 + 23 + 24 + 25 = 94) beg to be laid together and
+  strand the pan one short.
+- **XI — The Moneychanger's Sealed Bar** (stamp 103, par 5):
+  exactly one five-weight par line in a twelve-weight bench.
+- **XII — The Doge's Coronation Ingot** (stamp 128, par 5): no
+  small weights at all; greedy 35 + 34 + 30 + 28 = 127.
+
+Random subsets balance 1.15% / 1.50% / 1.35% / 1.60% / 0.65% /
+1.05% of 2000 seeded trials on VII–XII; the solver settles each
+at par in one assay and rank A/B settlements exist on all twelve.
+Past their wake commissions the sealed rules now say so honestly
+("rule sealed in the ledger") instead of promising a wake that
+has already passed. Twelve-weight benches shrink their weights a
+touch so the numerals keep their shoulders clear.
+
+Baseline visual scorecard and the live playtest verdict are in
+the sprint milestone log; the PEAK max-out pass is M5.
+
 ## v0.2.1 — M2 playtest patch (2027-01-02)
 
 Live playtest of v0.2.0 settled VI and IV at rank S (FUN GO) but
