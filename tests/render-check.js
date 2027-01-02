@@ -1,4 +1,4 @@
-// The Assayer's Scales v0.5.0 — headless render check.
+// The Assayer's Scales v1.0.0 — headless render check.
 // Serves the game locally, drives it through the public keyboard
 // input and the __game hook, and captures menu / commission / mid /
 // settled / portrait / wide screenshots for the eye-check.
@@ -30,7 +30,7 @@ let failed = 0;
   await goto();
   let st = await page.evaluate(() => window.__game.state());
   check('menu over live assay office', st.screen === 'menu', st.screen);
-  check('version hook 0.5.0', await page.evaluate(() => window.__game.version) === '0.5.0');
+  check('version hook 1.0.0', await page.evaluate(() => window.__game.version) === '1.0.0');
   check('ledger lists 12 commissions',
     await page.evaluate(() => document.querySelectorAll('.commission-entry').length) === 12);
   check('no sealed entries (full book)', await page.evaluate(() =>
