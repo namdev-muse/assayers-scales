@@ -1,4 +1,4 @@
-// The Assayer's Scales v0.4.0 — bot certification.
+// The Assayer's Scales v0.5.0 — bot certification.
 // Per commission: the exact solver settles at par in one assay;
 // the greedy largest-first assayer (one strategy, never reconsiders)
 // fails II onward; 2000 seeded random subsets almost never balance;

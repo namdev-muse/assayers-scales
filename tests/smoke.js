@@ -1,4 +1,4 @@
-// The Assayer's Scales v0.4.0 — smoke tests for the pure sim.
+// The Assayer's Scales v0.5.0 — smoke tests for the pure sim.
 import {
   VERSION, SYSTEMS, SYSTEM_WAKES, systemsFor, COMMISSIONS, commissionByIndex,
   createState, toggleWeight, assay, panTotal, solve, parOf, panCapacity,
@@ -14,7 +14,7 @@ function check(name, cond, extra) {
   else { failed++; console.error('  FAIL ' + name + (extra !== undefined ? ' — ' + extra : '')); }
 }
 
-check('version 0.4.0', VERSION === '0.4.0', VERSION);
+check('version 0.5.0', VERSION === '0.5.0', VERSION);
 check('twelve commissions shipped', COMMISSIONS.length === 12);
 check('romans I..XII', COMMISSIONS.map((c) => c.roman).join(',') === 'I,II,III,IV,V,VI,VII,VIII,IX,X,XI,XII');
 check('systems unsealed at M4',
