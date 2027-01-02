@@ -50,7 +50,7 @@ assays run out.
   positive notch counts toward the left pan, so the rider can
   cover a false weight's missing one — or strand another line.
 
-## Commissions (v0.5.0)
+## Commissions (v1.0.0)
 
 | # | Commission | Stamp | Par |
 |---|------------|-------|-----|
@@ -77,7 +77,7 @@ false count (the bot harness proves each ablation).
 
 ![Commission XII, the coronation bench](docs/screenshots/commission12-pan.png)
 
-The office at v0.5.0: every gold frame on the panelled teal wall
+The office at v1.0.0: every gold frame on the panelled teal wall
 carries its own art — lagoon chart, table of weights, the Doge's
 portrait, the ducat — over a parquet floor and burgundy rug, with
 guild banners, a graduated arc for the beam needle, hallmarked

@@ -1,4 +1,4 @@
-// The Assayer's Scales v0.5.0 — 3D assay-office balance puzzle.
+// The Assayer's Scales v1.0.0 — 3D assay-office balance puzzle.
 // Three.js scene + ledger UI over the pure sim in physics.js.
 // One verb: place / take back brass weights on the left pan, then
 // assay against the merchant's ingot. Discrete taps only.
@@ -8,7 +8,7 @@ import {
   VERSION, COMMISSIONS, SYSTEM_WAKES, systemsFor, createState, toggleWeight,
   assay as assaySim, panTotal, effectivePanTotal, parOf, panCapacity, tiltFor,
   commissionByIndex, useTouchstone, slideCounterpoise,
-} from './physics.js?v=0.5.0';
+} from './physics.js?v=1.0.0';
 
 const $ = (id) => document.getElementById(id);
 const params = new URLSearchParams(location.search);
