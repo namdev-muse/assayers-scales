@@ -1,4 +1,4 @@
-/* The Assayer's Scales v0.4.0 — assay-office ledger UI.
+/* The Assayer's Scales v0.5.0 — assay-office ledger UI.
    Deep teal, ivory parchment, brass, burgundy wax. Custom kit:
    ruled ledger entries, double-ruled parchment, wax-seal rank. */
 * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -89,6 +89,7 @@ body {
 }
 #banner {
   position: absolute; top: 16%; left: 50%; transform: translateX(-50%);
+  animation: banner-in .5s cubic-bezier(.2,1.6,.4,1) both;
   font-size: clamp(26px, 4.5vw, 46px); font-variant: small-caps; letter-spacing: .06em;
   color: #f6eed8; text-shadow: 0 2px 0 #5d1626, 0 6px 24px rgba(0,0,0,.7);
   pointer-events: none; white-space: nowrap;
@@ -162,6 +163,36 @@ body {
 #settings input[type="range"] { accent-color: #7d2233; width: 90px; }
 #settings input[type="checkbox"] { accent-color: #7d2233; width: 16px; height: 16px; }
 #menu-keys { margin-top: 9px; font-size: 12.5px; font-style: italic; color: #6b5322; line-height: 1.5; }
+
+@keyframes banner-in { from { opacity: 0; transform: translateX(-50%) scale(.8); } to { opacity: 1; transform: translateX(-50%) scale(1); } }
+/* M5 showpiece touches: book spine + page edge, seal assay count,
+   play-button shine, entry seal pop */
+#ledger-book { box-shadow: inset 14px 0 22px -12px rgba(90,64,24,.55),
+  inset 0 0 0 5px rgba(248,240,218,.75), inset 0 0 0 6px rgba(138,106,47,.55),
+  6px 0 0 -2px #e6d3a9, 12px 0 0 -4px #d9c48f, 0 24px 70px rgba(0,0,0,.65); }
+#assay-box { background: radial-gradient(circle at 35% 30%, #a83a4e, #6d1a2b 75%);
+  border-radius: 50%; width: 76px; height: 76px; flex: none;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  box-shadow: inset 0 0 0 3px rgba(246,238,216,.35), 0 4px 12px rgba(0,0,0,.4);
+  transform: rotate(-3deg); }
+#assay-count { color: #f6eed8; font-size: 32px; }
+#assay-sub { color: #e8d9b0; font-size: 10px; }
+.ledger-btn.primary.big { position: relative; overflow: hidden; }
+.ledger-btn.primary.big::after { content: ''; position: absolute; top: 0; bottom: 0; width: 42%;
+  left: -55%; transform: skewX(-18deg);
+  background: linear-gradient(90deg, transparent, rgba(246,238,216,.35), transparent);
+  animation: seal-shine 3.6s ease-in-out infinite; }
+@keyframes seal-shine { 0%, 62% { left: -55%; } 88%, 100% { left: 115%; } }
+.commission-entry .seal-dot { transition: transform .14s ease; }
+.commission-entry:hover:not(:disabled) .seal-dot { transform: scale(1.22) rotate(-8deg); }
+#game-title { position: relative; }
+@media (max-aspect-ratio: 3/4) {
+  #ledger-card { width: min(430px, calc(100vw - 24px)); }
+  #hint { display: none; }
+  #readout { min-height: 0; }
+  #assay-box { width: 62px; height: 62px; }
+  #assay-count { font-size: 26px; }
+}
 
 /* ---------- endcard ---------- */
 .end-page { width: min(520px, calc(100vw - 40px)); }

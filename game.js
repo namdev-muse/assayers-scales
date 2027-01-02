@@ -1,4 +1,4 @@
-// The Assayer's Scales v0.4.0 — 3D assay-office balance puzzle.
+// The Assayer's Scales v0.5.0 — 3D assay-office balance puzzle.
 // Three.js scene + ledger UI over the pure sim in physics.js.
 // One verb: place / take back brass weights on the left pan, then
 // assay against the merchant's ingot. Discrete taps only.
@@ -8,7 +8,7 @@ import {
   VERSION, COMMISSIONS, SYSTEM_WAKES, systemsFor, createState, toggleWeight,
   assay as assaySim, panTotal, effectivePanTotal, parOf, panCapacity, tiltFor,
   commissionByIndex, useTouchstone, slideCounterpoise,
-} from './physics.js?v=0.4.0';
+} from './physics.js?v=0.5.0';
 
 const $ = (id) => document.getElementById(id);
 const params = new URLSearchParams(location.search);
@@ -131,9 +131,129 @@ const pageTex = canvasTexture(256, 256, (g, w, h) => {
   g.fillStyle = '#7d2233'; g.beginPath(); g.arc(w - 52, h - 48, 22, 0, 7); g.fill();
 });
 
+// M5 PEAK pass: authored wall/floor/panel art so no surface is a
+// flat fill and no gold frame hangs empty.
+const wallTex = canvasTexture(512, 512, (g, w, h) => {
+  g.fillStyle = '#17494c'; g.fillRect(0, 0, w, h);
+  for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) {
+    const cx = x * 64 + 32, cy = y * 64 + 32;
+    g.strokeStyle = 'rgba(201,162,77,.16)'; g.lineWidth = 2;
+    g.beginPath(); g.moveTo(cx, cy - 22); g.lineTo(cx + 16, cy);
+    g.lineTo(cx, cy + 22); g.lineTo(cx - 16, cy); g.closePath(); g.stroke();
+    g.fillStyle = 'rgba(246,238,216,.10)';
+    g.beginPath(); g.arc(cx, cy, 3.5, 0, 7); g.fill();
+  }
+  for (let i = 0; i < 2600; i++) {
+    g.fillStyle = `rgba(${10 + i % 30},${52 + i % 34},${54 + i % 30},.22)`;
+    g.fillRect((i * 67) % w, (i * 113) % h, 3, 3);
+  }
+});
+wallTex.wrapS = wallTex.wrapT = THREE.RepeatWrapping; wallTex.repeat.set(3, 2);
+const parquetTex = canvasTexture(512, 512, (g, w, h) => {
+  g.fillStyle = '#4a3018'; g.fillRect(0, 0, w, h);
+  const cell = 128;
+  for (let y = 0; y < 4; y++) for (let x = 0; x < 4; x++) {
+    const horiz = (x + y) % 2 === 0;
+    for (let p = 0; p < 4; p++) {
+      g.fillStyle = `hsl(${25 + ((x * 7 + y * 3 + p) % 5)},44%,${19 + ((x + y + p) % 4) * 3}%)`;
+      if (horiz) g.fillRect(x * cell + 2, y * cell + p * 32 + 2, cell - 4, 28);
+      else g.fillRect(x * cell + p * 32 + 2, y * cell + 2, 28, cell - 4);
+    }
+    g.strokeStyle = 'rgba(20,12,5,.75)'; g.lineWidth = 3;
+    g.strokeRect(x * cell + 1, y * cell + 1, cell - 2, cell - 2);
+  }
+});
+parquetTex.wrapS = parquetTex.wrapT = THREE.RepeatWrapping; parquetTex.repeat.set(3, 2);
+function panelArtTexture(kind) {
+  return canvasTexture(384, 576, (g, w, h) => {
+    if (kind === 'chart') { // lagoon chart, trade routes
+      g.fillStyle = '#e8d9b0'; g.fillRect(0, 0, w, h);
+      g.fillStyle = '#7fa8a0';
+      g.beginPath(); g.moveTo(0, h * .62);
+      for (let x = 0; x <= 8; x++) g.lineTo(x * w / 8, h * (.58 + Math.sin(x * 1.7) * .07));
+      g.lineTo(w, h); g.lineTo(0, h); g.fill();
+      g.fillStyle = '#c9b078';
+      for (let i = 0; i < 9; i++) { g.beginPath(); g.ellipse((i * 83) % w, h * (.66 + (i % 4) * .07), 34, 13, .3, 0, 7); g.fill(); }
+      g.strokeStyle = '#7d2233'; g.lineWidth = 3; g.setLineDash([9, 7]);
+      g.beginPath(); g.moveTo(w * .12, h * .88);
+      g.bezierCurveTo(w * .4, h * .55, w * .55, h * .8, w * .86, h * .34); g.stroke(); g.setLineDash([]);
+      g.fillStyle = '#17393b'; g.textAlign = 'center';
+      g.font = 'bold 34px Georgia, serif'; g.fillText('LAGUNA', w / 2, 58);
+      g.font = 'italic 25px Georgia, serif'; g.fillText('routes of the Republic', w / 2, 96);
+      g.strokeStyle = '#8a6a2f'; g.lineWidth = 2;
+      g.beginPath(); g.arc(w * .8, h * .2, 42, 0, 7); g.stroke();
+      g.beginPath(); g.moveTo(w * .8, h * .2 - 52); g.lineTo(w * .8 + 12, h * .2); g.lineTo(w * .8, h * .2 + 52); g.lineTo(w * .8 - 12, h * .2); g.closePath();
+      g.fillStyle = '#7d2233'; g.fill();
+    } else if (kind === 'table') { // assay table of weights
+      g.fillStyle = '#efe2c4'; g.fillRect(0, 0, w, h);
+      g.fillStyle = '#17393b'; g.textAlign = 'center';
+      g.font = 'bold 33px Georgia, serif'; g.fillText('TABLE OF WEIGHTS', w / 2, 56);
+      g.font = 'italic 24px Georgia, serif'; g.fillStyle = '#6b5322';
+      g.fillText('true stamps of the office', w / 2, 92);
+      const rows = [['I', '2 · 4 · 5'], ['II', '7 · 8 · 12'], ['III', '11 · 13 · 14'],
+        ['IV', '16 · 18 · 19'], ['V', '20 · 22 · 24'], ['VI', '26 · 29 · 40']];
+      rows.forEach(([r, v], i) => {
+        const y = 150 + i * 62;
+        g.strokeStyle = 'rgba(107,83,34,.55)'; g.lineWidth = 1.6;
+        g.beginPath(); g.moveTo(36, y + 16); g.lineTo(w - 36, y + 16); g.stroke();
+        g.fillStyle = '#7d2233'; g.font = 'bold 30px Georgia, serif'; g.textAlign = 'left';
+        g.fillText(r, 48, y);
+        g.fillStyle = '#2b2118'; g.font = '29px Georgia, serif'; g.textAlign = 'right';
+        g.fillText(v, w - 48, y);
+      });
+      g.fillStyle = '#7d2233'; g.beginPath(); g.arc(w / 2, h - 52, 30, 0, 7); g.fill();
+      g.fillStyle = '#f6eed8'; g.font = 'bold 30px Georgia, serif'; g.textAlign = 'center';
+      g.fillText('§', w / 2, h - 42);
+    } else if (kind === 'portrait') { // the Doge, silhouette portrait
+      const grad = g.createLinearGradient(0, 0, 0, h);
+      grad.addColorStop(0, '#2a4a52'); grad.addColorStop(1, '#12282c');
+      g.fillStyle = grad; g.fillRect(0, 0, w, h);
+      g.fillStyle = 'rgba(201,162,77,.28)';
+      g.beginPath(); g.arc(w / 2, h * .4, 118, 0, 7); g.fill();
+      g.fillStyle = '#d9b48c';
+      g.beginPath(); g.arc(w / 2, h * .38, 58, 0, 7); g.fill(); // face
+      g.fillStyle = '#e8e2d4'; // white beard
+      g.beginPath(); g.moveTo(w / 2 - 46, h * .4);
+      g.quadraticCurveTo(w / 2, h * .62, w / 2 + 46, h * .4);
+      g.quadraticCurveTo(w / 2, h * .5, w / 2 - 46, h * .4); g.fill();
+      g.fillStyle = '#7d2233'; // ducal cap, burgundy with gold band
+      g.beginPath(); g.moveTo(w / 2 - 60, h * .345);
+      g.quadraticCurveTo(w / 2 + 26, h * .15, w / 2 + 78, h * .3);
+      g.quadraticCurveTo(w / 2, h * .395, w / 2 - 60, h * .345); g.fill();
+      g.strokeStyle = '#c9a24d'; g.lineWidth = 7;
+      g.beginPath(); g.moveTo(w / 2 - 58, h * .35);
+      g.quadraticCurveTo(w / 2, h * .4, w / 2 + 66, h * .315); g.stroke();
+      g.beginPath(); g.moveTo(w * .18, h); // robes
+      g.quadraticCurveTo(w / 2, h * .52, w * .82, h); g.closePath(); g.fill();
+      g.fillStyle = '#7d2233';
+      g.beginPath(); g.moveTo(w * .3, h); g.quadraticCurveTo(w / 2, h * .6, w * .7, h); g.closePath(); g.fill();
+      g.strokeStyle = '#c9a24d'; g.lineWidth = 5;
+      g.beginPath(); g.arc(w / 2, h * .72, 54, .25, Math.PI - .25); g.stroke();
+      g.fillStyle = '#e8d9b0'; g.textAlign = 'center';
+      g.font = 'italic 26px Georgia, serif';
+      g.fillText('by grace of the Republic', w / 2, h - 34);
+    } else { // ducat chart
+      g.fillStyle = '#e8d9b0'; g.fillRect(0, 0, w, h);
+      g.fillStyle = '#17393b'; g.textAlign = 'center';
+      g.font = 'bold 33px Georgia, serif'; g.fillText('THE DUCAT', w / 2, 56);
+      g.font = 'italic 24px Georgia, serif'; g.fillStyle = '#6b5322';
+      g.fillText('fineness · 993 of 1000', w / 2, 92);
+      for (let i = 0; i < 6; i++) {
+        const cx = w * (.28 + (i % 2) * .44), cy = 190 + Math.floor(i / 2) * 128, r = 52 - i * 3;
+        g.fillStyle = '#c9a24d'; g.beginPath(); g.arc(cx, cy, r, 0, 7); g.fill();
+        g.strokeStyle = '#8a6a2f'; g.lineWidth = 3;
+        g.beginPath(); g.arc(cx, cy, r - 9, 0, 7); g.stroke();
+        g.fillStyle = '#5d4210'; g.font = `bold ${r}px Georgia, serif`;
+        g.fillText(['§', 'D', '✦', '§', 'D', '✦'][i], cx, cy + r * .36);
+      }
+    }
+    g.strokeStyle = 'rgba(90,64,24,.8)'; g.lineWidth = 6; g.strokeRect(4, 4, w - 8, h - 8);
+  });
+}
+
 // ---------- materials ----------
 const M = {
-  tealWall: new THREE.MeshStandardMaterial({ color: 0x17494c, roughness: .92 }),
+  tealWall: new THREE.MeshStandardMaterial({ map: wallTex, roughness: .92 }),
   tealDark: new THREE.MeshStandardMaterial({ color: 0x0f3438, roughness: .95 }),
   trim: new THREE.MeshStandardMaterial({ color: 0x8a6a2f, roughness: .55, metalness: .55 }),
   wood: new THREE.MeshStandardMaterial({ map: woodTex, roughness: .78 }),
@@ -162,21 +282,61 @@ function cyl(rt, rb, h, mat, x = 0, y = 0, z = 0, seg = 28) {
 const office = new THREE.Group();
 scene.add(office);
 {
-  const wall = box(19, 11, .3, M.tealWall, 0, 4.4, -3.4); wall.castShadow = false; office.add(wall);
+  const wall = box(22, 17, .3, M.tealWall, 0, 6.2, -3.4); wall.castShadow = false; office.add(wall);
+  // upper frieze + ceiling beams fill the tall (portrait) frame
+  office.add(box(22, .5, .34, M.tealDark, 0, 9.35, -3.36));
+  office.add(box(22, .12, .38, M.trim, 0, 9.05, -3.34));
+  for (let i = 0; i < 9; i++) {
+    const rosette = cyl(.17, .17, .08, M.trim, -8 + i * 2, 9.35, -3.16, 20);
+    rosette.rotation.x = Math.PI / 2; office.add(rosette);
+  }
+  for (const bx of [-6.5, 6.5]) office.add(box(.42, .5, 6, M.woodDark, bx, 10.4, -.6));
   const wainscot = box(19, 1.7, .16, M.tealDark, 0, .85, -3.2); office.add(wainscot);
   office.add(box(19, .12, .2, M.trim, 0, 1.76, -3.18));
-  // panel mouldings
-  for (const px of [-7.6, -1.9, 1.9, 7.6]) {
+  // panel mouldings, each filled with authored office art (M5:
+  // no gold frame hangs empty)
+  const panelKinds = ['chart', 'table', 'portrait', 'ducat'];
+  [-7.6, -1.9, 1.9, 7.6].forEach((px, pi) => {
     const panel = new THREE.Group();
-    panel.add(box(2.5, .07, .06, M.trim, 0, 1.9, 0), box(2.5, .07, .06, M.trim, 0, -1.9, 0),
-      box(.07, 3.87, .06, M.trim, -1.25, 0, 0), box(.07, 3.87, .06, M.trim, 1.25, 0, 0));
+    const art = new THREE.Mesh(new THREE.PlaneGeometry(2.36, 3.66),
+      new THREE.MeshStandardMaterial({ map: panelArtTexture(panelKinds[pi]), roughness: .88 }));
+    art.position.z = -.015; art.receiveShadow = true;
+    panel.add(art);
+    panel.add(box(2.56, .1, .09, M.trim, 0, 1.9, 0), box(2.56, .1, .09, M.trim, 0, -1.9, 0),
+      box(.1, 3.9, .09, M.trim, -1.25, 0, 0), box(.1, 3.9, .09, M.trim, 1.25, 0, 0));
     panel.position.set(px, 4.9, -3.22);
     office.add(panel);
+  });
+  // burgundy guild banners flanking the office
+  for (const bx of [-6.35, 6.35]) {
+    const bannerMesh = box(1.05, 2.7, .05, M.velvet, bx, 7.0, -3.18);
+    office.add(bannerMesh);
+    office.add(cyl(.035, .035, 1.35, M.brass, bx, 8.42, -3.14, 10)).children;
+    const rod = office.children[office.children.length - 1];
+    rod.rotation.z = Math.PI / 2;
+    const crest = cyl(.3, .3, .07, M.brassBright, bx, 7.45, -3.12, 28);
+    crest.rotation.x = Math.PI / 2; office.add(crest);
   }
-  const floor = new THREE.Mesh(new THREE.PlaneGeometry(24, 16),
-    new THREE.MeshStandardMaterial({ map: woodTex, roughness: .9, color: 0x9a7a5a }));
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(26, 18),
+    new THREE.MeshStandardMaterial({ map: parquetTex, roughness: .82 }));
   floor.rotation.x = -Math.PI / 2; floor.position.z = 3; floor.receiveShadow = true;
   office.add(floor);
+  // great rug under the bench — foreground layer, not bare boards
+  const rug = new THREE.Mesh(new THREE.PlaneGeometry(11.5, 5.6),
+    new THREE.MeshStandardMaterial({ map: velvetTex, roughness: .98 }));
+  rug.rotation.x = -Math.PI / 2; rug.position.set(0, .015, 2.4);
+  rug.receiveShadow = true; office.add(rug);
+  // foreground strongboxes + ingot crate at the frame edges
+  for (const [fx, fz, ry] of [[-6.1, 3.2, .4], [6.2, 3.4, -.35]]) {
+    const crate = new THREE.Group();
+    crate.add(box(1.35, .8, .95, M.wood, 0, .4, 0));
+    crate.add(box(1.42, .1, 1.02, M.woodDark, 0, .84, 0));
+    crate.add(box(.16, .82, 1.0, M.iron, -.42, .41, 0));
+    crate.add(box(.16, .82, 1.0, M.iron, .42, .41, 0));
+    crate.add(box(.72, .3, .46, M.gold, -.1, 1.04, 0));
+    crate.position.set(fx, 0, fz); crate.rotation.y = ry;
+    office.add(crate);
+  }
 
   // arched window, dusk over the rooftops
   const win = new THREE.Group();
@@ -239,6 +399,23 @@ scene.add(office);
   bulb.position.y = .05; lamp.add(bulb);
   lamp.position.set(-3.1, 5.85, 1.1);
   office.add(lamp);
+  const haloTex = canvasTexture(128, 128, (g, w, h) => {
+    const grad = g.createRadialGradient(64, 64, 2, 64, 64, 64);
+    grad.addColorStop(0, 'rgba(255,205,130,.85)');
+    grad.addColorStop(.4, 'rgba(255,180,94,.28)');
+    grad.addColorStop(1, 'rgba(255,180,94,0)');
+    g.fillStyle = grad; g.fillRect(0, 0, w, h);
+  });
+  const halo = new THREE.Sprite(new THREE.SpriteMaterial({
+    map: haloTex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
+  halo.scale.set(2.6, 2.6, 1); halo.position.set(-3.1, 5.9, 1.1);
+  office.add(halo);
+  // dusk shaft from the arched window across the bench
+  const shaft = new THREE.Mesh(new THREE.PlaneGeometry(2.1, 6.4),
+    new THREE.MeshBasicMaterial({ color: 0xf2a65e, transparent: true, opacity: .07,
+      depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide }));
+  shaft.position.set(-3.7, 3.4, -1.4); shaft.rotation.set(.5, .25, .42);
+  office.add(shaft);
 
   // bench
   const bench = new THREE.Group();
@@ -311,6 +488,14 @@ let beamGroup, leftPan, rightPan, counterpoiseMesh, counterpoiseNotches, ingotSt
   // pointer needle hanging below the pivot
   const needle = cyl(.012, .03, .95, M.iron, 0, -.5, .12, 8);
   beamGroup.add(needle);
+  // graduated arc the needle reads against (state owned by the beam)
+  const arc = new THREE.Mesh(new THREE.TorusGeometry(.98, .022, 8, 40, Math.PI * .62), M.brassBright);
+  arc.position.set(0, 0, .12); arc.rotation.z = Math.PI * 1.19; // arc centred under the pivot beamGroup.add(arc);
+  for (let i = -4; i <= 4; i++) {
+    const a = -Math.PI / 2 + i * .16;
+    beamGroup.add(box(.03, i === 0 ? .2 : .12, .03, i === 0 ? M.wax : M.brassBright,
+      Math.cos(a) * .98, Math.sin(a) * .98, .12));
+  }
   const needleTip = new THREE.Mesh(new THREE.ConeGeometry(.055, .16, 12), M.wax);
   needleTip.position.set(0, -1.02, .12); needleTip.rotation.x = Math.PI; beamGroup.add(needleTip);
   // counterpoise rider (sealed until IX — rides at centre). From
@@ -388,11 +573,26 @@ let beamGroup, leftPan, rightPan, counterpoiseMesh, counterpoiseNotches, ingotSt
   ingotStampMat = new THREE.MeshStandardMaterial({ map: numeralTexture('38', '#5d4210', '#e3b34e'), roughness: .35, metalness: .6 });
   const stamp = new THREE.Mesh(new THREE.CircleGeometry(.27, 32), ingotStampMat);
   stamp.position.set(0, .24, .315); ingot.add(stamp);
+  for (const hx of [-.38, .38]) {
+    const mark = new THREE.Mesh(new THREE.CircleGeometry(.085, 20),
+      new THREE.MeshStandardMaterial({ map: numeralTexture('§', '#5d4210', '#e3b34e'), roughness: .35, metalness: .6 }));
+    mark.position.set(hx, .24, .315); ingot.add(mark);
+  }
+  const ingotTop = new THREE.Mesh(new THREE.CircleGeometry(.2, 28),
+    new THREE.MeshStandardMaterial({ map: numeralTexture('§', '#5d4210', '#e3b34e'), roughness: .35, metalness: .6 }));
+  ingotTop.rotation.x = -Math.PI / 2; ingotTop.position.y = .605; ingot.add(ingotTop);
   ingot.position.set(0, rightPan.userData.dishY + .1, 0);
   ingot.rotation.y = -.12;
   rightPan.add(ingot);
 }
 
+const moteTex = canvasTexture(64, 64, (g) => {
+  const grad = g.createRadialGradient(32, 32, 1, 32, 32, 30);
+  grad.addColorStop(0, 'rgba(255,255,255,1)');
+  grad.addColorStop(.55, 'rgba(255,255,255,.55)');
+  grad.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = grad; g.fillRect(0, 0, 64, 64);
+});
 // dust motes in the lamplight
 let dust, dustPos;
 {
@@ -406,7 +606,8 @@ let dust, dustPos;
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.BufferAttribute(dustPos, 3));
   dust = new THREE.Points(geo, new THREE.PointsMaterial({
-    color: 0xffd98a, size: .035, transparent: true, opacity: .55, depthWrite: false }));
+    color: 0xffd98a, size: .05, map: moteTex, transparent: true, opacity: .5,
+    depthWrite: false, blending: THREE.AdditiveBlending }));
   scene.add(dust);
 }
 
@@ -499,7 +700,8 @@ const feeSlateProp = new THREE.Group();
   face.position.set(0, .34, .032);
   feeSlateProp.add(face);
   feeSlateProp.add(box(.7, .06, .3, M.woodDark, 0, .03, .05));
-  feeSlateProp.position.set(4.58, BENCH_Y, 1.48);
+  feeSlateProp.scale.setScalar(1.28);
+  feeSlateProp.position.set(4.52, BENCH_Y, 1.42);
   feeSlateProp.rotation.y = -.42;
   feeSlateProp.rotation.x = -.1;
   feeSlateProp.traverse((o) => { o.userData.seed = 'purse'; });
@@ -571,9 +773,9 @@ const PAN_LAYOUTS = {
   2: [[-.4, -.22], [.4, .18]],
   3: [[-.45, -.28], [.45, -.28], [0, .38]],
   4: [[-.46, -.3], [.46, -.3], [-.48, .3], [.48, .3]],
-  5: [[-.58, -.3], [.58, -.3], [0, -.6], [-.29, .38], [.29, .38]],
-  6: [[-.58, -.28], [.58, -.28], [0, -.6], [-.56, .3], [.56, .3], [0, .54]],
-  7: [[-.6, -.26], [.6, -.26], [0, -.62], [-.6, .28], [.6, .28], [-.3, .54], [.3, .54]],
+  5: [[-.64, -.4], [.64, -.4], [0, -.68], [-.34, .44], [.34, .44]],
+  6: [[-.64, -.38], [.64, -.38], [0, -.68], [-.62, .36], [.62, .36], [0, .6]],
+  7: [[-.66, -.34], [.66, -.34], [0, -.7], [-.66, .34], [.66, .34], [-.32, .6], [.32, .6]],
 };
 function buildWeightMesh(w) {
   const g = new THREE.Group();
@@ -583,9 +785,13 @@ function buildWeightMesh(w) {
   const face = new THREE.Mesh(new THREE.CircleGeometry(r * .8, 30),
     new THREE.MeshStandardMaterial({ map: numeralTexture(String(w.value)), roughness: .4, metalness: .55 }));
   face.rotation.x = -Math.PI / 2; face.position.y = h + .048; g.add(face);
-  const front = new THREE.Mesh(new THREE.CircleGeometry(r * .66, 30),
+  for (const gy of [.34, .68]) {
+    const groove = new THREE.Mesh(new THREE.TorusGeometry(r * (1 - gy * .16), .016, 8, 36), M.brassBright);
+    groove.rotation.x = Math.PI / 2; groove.position.y = h * gy; g.add(groove);
+  }
+  const front = new THREE.Mesh(new THREE.CircleGeometry(r * .74, 30),
     new THREE.MeshStandardMaterial({ map: numeralTexture(String(w.value)), roughness: .4, metalness: .55 }));
-  front.position.set(0, h * .52, r * .94); front.rotation.x = -.12; g.add(front);
+  front.position.set(0, h * .52, r * .96); front.rotation.x = -.16; g.add(front);
   g.add(cyl(.045, .06, .16, M.brass, 0, h + .12, 0, 12));
   const knob = new THREE.Mesh(new THREE.SphereGeometry(.1, 18, 14), M.brassBright);
   knob.position.y = h + .26; knob.scale.y = .82; knob.castShadow = true; g.add(knob);
@@ -617,10 +823,45 @@ function layoutWeights(comm) {
     weightMeshes.set(w.id, { mesh, benchPos, anim: null, marker: mesh.userData.marker });
   });
 }
-const cursorRing = new THREE.Mesh(new THREE.TorusGeometry(.42, .035, 10, 40),
+const cursorRing = new THREE.Mesh(new THREE.TorusGeometry(.52, .045, 10, 44),
   new THREE.MeshStandardMaterial({ color: 0xd9ae55, emissive: 0x8a6a2f, emissiveIntensity: .7, roughness: .3, metalness: .8 }));
 cursorRing.rotation.x = Math.PI / 2;
 scene.add(cursorRing);
+// Floating cursor marker: a brass lozenge bobbing above the cursor
+// weight — or above its empty bench slot when that weight is on
+// the pan — so the cursor is never hidden behind a great weight.
+const cursorMarker = new THREE.Mesh(new THREE.OctahedronGeometry(.13),
+  new THREE.MeshStandardMaterial({ color: 0xd9ae55, emissive: 0x8a6a2f,
+    emissiveIntensity: .9, roughness: .3, metalness: .8 }));
+cursorMarker.scale.y = 1.7; cursorMarker.castShadow = true;
+scene.add(cursorMarker);
+
+// ---------- settle VFX: gold-dust burst (pooled) ----------
+const BURST_N = 160;
+const burstPos = new Float32Array(BURST_N * 3);
+const burstVel = new Float32Array(BURST_N * 3);
+let burstLife = 0;
+const burstGeo = new THREE.BufferGeometry();
+burstGeo.setAttribute('position', new THREE.BufferAttribute(burstPos, 3));
+const burst = new THREE.Points(burstGeo, new THREE.PointsMaterial({
+  color: 0xffd98a, size: .11, map: moteTex, transparent: true, opacity: 0,
+  depthWrite: false, blending: THREE.AdditiveBlending }));
+burst.visible = false; burst.frustumCulled = false;
+scene.add(burst);
+function fireBurst(origin, color = 0xffd98a, spread = 1) {
+  if (settings.reducedMotion) return;
+  burst.material.color.setHex(color);
+  for (let i = 0; i < BURST_N; i++) {
+    burstPos[i * 3] = origin.x; burstPos[i * 3 + 1] = origin.y; burstPos[i * 3 + 2] = origin.z;
+    const a = (i / BURST_N) * Math.PI * 2 + (i % 7) * .31;
+    const sp = (0.7 + (i % 11) / 9) * spread;
+    burstVel[i * 3] = Math.cos(a) * sp;
+    burstVel[i * 3 + 1] = 1.5 + (i % 13) / 6;
+    burstVel[i * 3 + 2] = Math.sin(a) * sp * .7;
+  }
+  burstGeo.attributes.position.needsUpdate = true;
+  burstLife = 1; burst.visible = true; burst.material.opacity = .95;
+}
 
 // ---------- audio ----------
 let audioCtx = null, masterGain = null;
@@ -803,7 +1044,7 @@ function panSlotWorld(id) {
     comm.weights.find((w) => w.id === a).value);
   const layout = PAN_LAYOUTS[Math.min(placed.length, 7)] || PAN_LAYOUTS[7];
   const [sx, sz] = layout[Math.max(0, placed.indexOf(id)) % layout.length];
-  const lift = .1 + (sx * sx + sz * sz) * .22 + Math.max(0, -sz) * .38 + Math.max(0, sz) * .16; // dish curve + back-row rise
+  const lift = .1 + (sx * sx + sz * sz) * .22 + Math.max(0, -sz) * .62 + Math.max(0, sz) * .1; // dish curve + strong back-row rise (M5 occlusion fix)
   return new THREE.Vector3(p.x + sx, p.y + leftPan.userData.dishY + lift, p.z + sz);
 }
 function animateWeight(id, toPan) {
@@ -926,6 +1167,9 @@ function doAssay() {
   updateHud();
   if (res.verdict === 'exact') {
     sfx.exact();
+    const panW = new THREE.Vector3(); leftPan.getWorldPosition(panW);
+    fireBurst(new THREE.Vector3(panW.x, panW.y + leftPan.userData.dishY + .7, panW.z), 0xffd98a, 1.25);
+    setTimeout(() => fireBurst(new THREE.Vector3(4.32, BENCH_Y + .65, .55), 0xa83a4e, .55), 260);
     banner('Exact balance');
     const purse = systemsFor(comm.index).patience
       ? (res.tip ? ` The merchant adds a ${res.tip}-ducat tip for the first-attempt balance.` : '') +
@@ -941,6 +1185,8 @@ function doAssay() {
     endTimer = setTimeout(() => showEndcard(res), settings.reducedMotion ? 250 : 1300);
   } else {
     sfx.miss(); sfx.creak();
+    const panW2 = new THREE.Vector3(); leftPan.getWorldPosition(panW2);
+    fireBurst(new THREE.Vector3(panW2.x, panW2.y + leftPan.userData.dishY + .55, panW2.z), 0x9a7a8a, .45);
     const dir = res.verdict === 'too-light' ? 'too light' : 'too heavy';
     const sys = systemsFor(comm.index);
     const deduction = sys.falseWeights && res.stampedTotal === comm.target && res.verdict === 'too-light'
@@ -1108,9 +1354,9 @@ function resize() {
   // Desktop-first framing; portrait pulls back and widens so both
   // pans and the whole bench row stay in frame.
   if (camera.aspect < 1.1) {
-    camera.fov = 58;
-    camera.position.set(0, 7.0, 19.8);
-    camera.lookAt(0, 2.9, 0);
+    camera.fov = 60;
+    camera.position.set(0, 6.1, 16.4);
+    camera.lookAt(0, 3.35, 0);
   } else {
     camera.fov = 42;
     camera.position.copy(CAM_POS);
@@ -1154,7 +1400,11 @@ function frame(now) {
   // weights: follow pan slots, animate bench <-> pan with an arc
   for (const [id, rec] of weightMeshes) {
     const placedAt = state.placed.indexOf(id);
-    const targetScale = placedAt >= 0 ? .84 : 1;
+    const wVal = comm.weights.find((w) => w.id === id).value;
+    // Great weights shrink most on the pan so back-row numerals
+    // clear the front row (M5 occlusion fix).
+    const targetScale = placedAt >= 0
+      ? (wVal >= 29 ? .66 : wVal >= 20 ? .74 : .84) : 1;
     const curScale = rec.mesh.scale.x;
     rec.mesh.scale.setScalar(settings.reducedMotion ? targetScale
       : curScale + (targetScale - curScale) * (1 - Math.exp(-8 * dt)));
@@ -1186,9 +1436,33 @@ function frame(now) {
   if (cursorRec) {
     const onPan = state.placed.includes(comm.weights[cursor].id);
     const base = onPan ? cursorRec.mesh.position : cursorRec.benchPos;
-    cursorRing.position.set(base.x, base.y + .04, base.z);
+    cursorRing.position.set(base.x, base.y + .07, base.z);
     const s = settings.reducedMotion ? 1 : 1 + Math.sin(t * 3.2) * .05;
     cursorRing.scale.set(s, s, 1);
+  }
+  cursorMarker.visible = cursorRing.visible;
+  if (cursorRec) {
+    const onPanM = state.placed.includes(comm.weights[cursor].id);
+    const baseM = onPanM ? cursorRec.mesh.position : cursorRec.benchPos;
+    const bob = settings.reducedMotion ? 0 : Math.sin(t * 3.2) * .07;
+    cursorMarker.position.set(baseM.x,
+      baseM.y + cursorRec.mesh.userData.height * cursorRec.mesh.scale.x + .34 + bob, baseM.z);
+    cursorMarker.rotation.y = settings.reducedMotion ? .4 : t * 1.6;
+    cursorMarker.material.color.setHex(riderHeld ? 0xa83a4e : 0xd9ae55);
+  }
+  // gold-dust burst: anticipation is the assay, impact the burst,
+  // aftermath the slow settle of the motes
+  if (burstLife > 0) {
+    burstLife -= dt / 1.35;
+    for (let i = 0; i < BURST_N; i++) {
+      burstVel[i * 3 + 1] -= 2.1 * dt;
+      burstPos[i * 3] += burstVel[i * 3] * dt;
+      burstPos[i * 3 + 1] += burstVel[i * 3 + 1] * dt;
+      burstPos[i * 3 + 2] += burstVel[i * 3 + 2] * dt;
+    }
+    burstGeo.attributes.position.needsUpdate = true;
+    burst.material.opacity = Math.max(0, Math.min(.95, burstLife * 1.2));
+    if (burstLife <= 0) burst.visible = false;
   }
   sealProp.rotation.y = settings.reducedMotion ? 0 : Math.sin(t * .9) * .08;
   // rider glides to its notch (0.42 units per step, as notched)
@@ -1250,6 +1524,8 @@ window.__game = {
     failReason: state.failReason,
     effectiveTotal: effectivePanTotal(comm, state),
     animating: [...weightMeshes.values()].some((r) => r.anim),
+    vfxActive: burstLife > 0,
+    cursorMarkerVisible: cursorMarker.visible,
     seeds: {
       touchstone: touchstoneProp.visible,
       purse: purseProp.visible && feeSlateProp.visible,

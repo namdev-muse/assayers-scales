@@ -50,7 +50,7 @@ assays run out.
   positive notch counts toward the left pan, so the rider can
   cover a false weight's missing one — or strand another line.
 
-## Commissions (v0.4.0)
+## Commissions (v0.5.0)
 
 | # | Commission | Stamp | Par |
 |---|------------|-------|-----|
@@ -75,7 +75,15 @@ every par line uses the awake systems, locking the rider raises
 par by a weight, and the stamps-trusting line misses by its
 false count (the bot harness proves each ablation).
 
-![Commission I on the bench](docs/screenshots/commission1.png)
+![Commission XII, the coronation bench](docs/screenshots/commission12-pan.png)
+
+The office at v0.5.0: every gold frame on the panelled teal wall
+carries its own art — lagoon chart, table of weights, the Doge's
+portrait, the ducat — over a parquet floor and burgundy rug, with
+guild banners, a graduated arc for the beam needle, hallmarked
+ingot, grooved brass weights, a floating cursor lozenge that never
+hides behind a great weight, and a gold-dust burst when the seal
+comes down on exact balance.
 
 ## Development
 
