@@ -1,5 +1,35 @@
 # Devlog — The Assayer's Scales
 
+## v0.5.0 — M5 PEAK graphics + menu max-out (2027-01-02)
+
+The M3 baseline scorecard (2.2 avg, none <2) named its defects;
+this pass fixes them by name. Empty gold frames now carry authored
+art (lagoon chart, table of weights, Doge portrait, ducat chart);
+the flat teal wall gains a damask pattern, frieze, rosettes,
+ceiling beams and guild banners; the flat floor becomes parquet
+under a burgundy rug with foreground strongboxes. Pan back-row
+occlusion (confirmed M3+M4 at XII/IX): pan slots spread wider,
+back row rises higher, great weights shrink most on the pan
+(40 → 0.66), front numerals grow. The bench cursor gains a
+floating brass lozenge above the cursor weight — or its empty
+slot — so it never hides behind a great weight. Portrait framing
+pulls closer (fov 60, z 16.4) over the taller dressed wall, and
+the ledger card compacts in portrait aspect. Settle VFX: a pooled
+gold-dust burst from the left pan on exact balance (burgundy at
+the seal), a muted puff on a miss, suppressed under reduced
+motion. Lamp halo, dusk window shaft, graduated needle arc,
+ingot hallmarks, grooved weights, larger fee slate. Menu: book
+spine and page edge, wax-seal assay count, play-button shine,
+seal-dot hover pop, banner pop-in.
+
+Design call recorded: the XII stamps-129 probe + rider-cover line
+(found in the M4 live playtest) stays. It is the designed
+false-weight/counterpoise interaction, and it is not free — it
+spends a miss, raises the fee and forfeits the tip. Re-laying the
+XII bench in the graphics slot would invalidate the M4 ablation
+evidence for a line that already pays its price.
+
+
 ## v0.4.0 — M4 depth systems unsealed (2027-01-02)
 
 The three sealed rules wake, one taught per commission, then
