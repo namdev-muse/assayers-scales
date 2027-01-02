@@ -1,5 +1,21 @@
 # Devlog — The Assayer's Scales
 
+## v1.0.0 — M6 release (2027-01-02)
+
+Release-only bump from the playtested v0.5.0 build: version
+strings, README and screenshots refreshed, no gameplay, feel or
+UI code changes. Twelve commissions, three interacting rules
+(false weights, merchant patience, counterpoise) taught one at a
+time at VII/VIII/IX and combined on X–XII, solver-certified pars,
+greedy largest-first failing from Commission II onward, random
+subsets balancing at most 3.3%. Visual scorecard at M5: 2.5
+average, no category below 2 (hero/world/UI at 3, lighting 2 the
+named gap — no selective bloom, kept numerals crisp). Known
+frictions carried honestly: the bench-cursor marker detaches when
+the cursor weight sits on the pan, pan back-row chains still cross
+the 40/22 numerals at XII (the ledger total compensates), and the
+gold-dust burst is modest in a still frame.
+
 ## v0.5.0 — M5 PEAK graphics + menu max-out (2027-01-02)
 
 The M3 baseline scorecard (2.2 avg, none <2) named its defects;
